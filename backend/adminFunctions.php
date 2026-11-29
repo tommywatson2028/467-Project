@@ -1,11 +1,55 @@
 <?php
 
-function search_orders($filters) {
-    return null;
+function search_orders($filters, PDO $pdo): array {
+    $sql = 'SELECT TrackingID AS id, OrderDate AS date, Name AS customer_name,
+                   Status AS status, TotalPrice AS total FROM ORDERS';
+    $conditions = [];
+    $params = [];
+    $filterColumns = [
+        'date_from' => 'OrderDate >=',
+        'date_to' => 'OrderDate <=',
+        'status' => 'Status =',
+        'min_price' => 'TotalPrice >=',
+        'max_price' => 'TotalPrice <='
+    ];
+
+    foreach ($filterColumns as $filter => $condition) {
+        if (isset($filters[$filter]) && is_string($filters[$filter]) && $filters[$filter] !== '') {
+            $conditions[] = $condition . ' :' . $filter;
+            $params[':' . $filter] = $filters[$filter];
+        }
+    }
+
+    if ($conditions) {
+        $sql .= ' WHERE ' . implode(' AND ', $conditions);
+    }
+
+    $sql .= ' ORDER BY OrderDate DESC, TrackingID ASC';
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-function get_order($id) {
-    return null;
+function get_order(int $id, PDO $pdo): array {
+    $stmt = $pdo->prepare(
+        "SELECT
+            OrderDate AS 'date',
+            'Status' AS 'status',
+            'Name' AS customer_name,
+            Contact AS email,
+            CCNumber AS cc_num
+            TotalPrice AS price,
+            TotalWeight AS 'weight',
+            City AS city,
+            Street AS street
+        FROM ORDERS
+        WHERE TrackingID = ?"
+    );
+    $stmt->execute([$id]);
+
+    $order = $stmt->fetch(PDO::FETCH_ASSOC);
+    return $order ?: null;
 }
 
 // Retrieve all shipping brackets

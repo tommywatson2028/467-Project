@@ -15,6 +15,7 @@ CREATE TABLE ORDERS (
     City VARCHAR(50) NOT NULL,
     Street VARCHAR(50) NOT NULL,
     Contact VARCHAR(50) NOT NULL,
+    OrderDate DATE NOT NULL,
     PRIMARY KEY (TrackingID)
     );
  

@@ -180,5 +180,12 @@ Allow Employees to add InvQty to parts using the Part #'s
         <?php endif; ?>
         </div>
 
+        <div class="adm-card">
+        <h2 class="table-title">Export Inventory</h2>
+        <form class='card-fields' action='../backend/receivingDeskFunctions.php' method='POST'>
+            <input class='submit-btn' type='submit' name='step3' value='Export CSV'>
+        </form>
+        </div>
+
     </body>
 </html> 

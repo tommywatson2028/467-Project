@@ -12,7 +12,7 @@ catch (PDOException $e) {
 
 // Expected: ['id','date','status','customer_name','email','address','auth_number','weight',
 //            'subtotal','shipping','total','items'=>[['part_number','description','qty','price']]] or null
-$order = get_order($_GET['id'] ?? '');
+$order = get_order($_GET['id'] ?? '', $pdo);
 ?>
 <!DOCTYPE html>
 <html>
@@ -41,8 +41,8 @@ $order = get_order($_GET['id'] ?? '');
       <dt>Status</dt><dd><?= h($order['status']) ?></dd>
       <dt>Customer</dt><dd><?= h($order['customer_name']) ?></dd>
       <dt>Email</dt><dd><?= h($order['email']) ?></dd>
-      <dt>Mailing address</dt><dd><?= h($order['address']) ?></dd>
-      <dt>Authorization #</dt><dd><?= h($order['auth_number']) ?></dd>
+      <dt>City</dt><dd><?= h($order['city']) ?></dd>
+      <dt>Authorization #</dt><dd><?= h($order['cc_num']) ?></dd>
       <dt>Total weight</dt><dd><?= h($order['weight']) ?> lb</dd>
     </dl>
 

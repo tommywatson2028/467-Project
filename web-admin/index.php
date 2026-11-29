@@ -11,7 +11,7 @@ catch (PDOException $e) {
 }
 
 // Expected: array of ['id', 'date', 'customer_name', 'status', 'total']
-$orders = search_orders($_GET);
+$orders = search_orders($_GET, $pdo);
 $status = $_GET['status'] ?? '';
 ?>
 <!DOCTYPE html>
@@ -43,7 +43,7 @@ $status = $_GET['status'] ?? '';
         <label>Status
           <select class="input-field" name="status">
             <option value="">All</option>
-            <option value="Authorized" <?= $status === 'Authorized' ? 'selected' : '' ?>>Authorized</option>
+            <option value="Processed" <?= $status === 'Processed' ? 'selected' : '' ?>>Processed</option>
             <option value="Shipped" <?= $status === 'Shipped' ? 'selected' : '' ?>>Shipped</option>
           </select>
         </label>
