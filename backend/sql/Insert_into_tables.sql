@@ -1,11 +1,11 @@
 -- NEMT Auto
 
 INSERT INTO ORDERS
-    (TrackingID, Status, TotalPrice, TotalWeight, Name, CCNumber, City, Street, Contact)
+    (TrackingID, Status, TotalPrice, TotalWeight, Name, CCNumber, City, Street, Contact, OrderDate)
 VALUES
-    (0001,'Shipped',1,12,'John Smith','0000000000000000','Normalville','Average St.','test1.user@example.com'),
-    (5872,'Processed',749.99,120,'Jon Lehuta','0123456789012345','Grayslake','Microsoft Blvd.','test2.user@example.com'),
-    (9999,'Processed',201749.99,1200,'Jean Smiths','9999999999999999','Richston','Money Rd.','test3.user@example.com');
+    (0001,'Shipped',1,12,'John Smith','0000000000000000','Normalville','Average St.','test1.user@example.com','2026-11-29'),
+    (5872,'Processed',749.99,120,'Jon Lehuta','0123456789012345','Grayslake','Microsoft Blvd.','test2.user@example.com','2026-11-23'),
+    (9999,'Processed',201749.99,1200,'Jean Smiths','9999999999999999','Richston','Money Rd.','test3.user@example.com','2026-10-29');
 
 INSERT INTO EMPLOYEE
     (EmpID, IsAdmin, FirstName, LastName, Username, Password, Email)
