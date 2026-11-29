@@ -105,6 +105,22 @@ body.adm-page {
   background: var(--surface);
 }
 
+card-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.card-fields label {
+  display: flex;
+  flex: 1 1 10rem;
+  flex-direction: column;
+  gap: 0.3rem;
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+
 .table-title {
   margin: 0 0 0.75rem;
   color: var(--ink);
@@ -157,7 +173,20 @@ select.input-field {
   font: inherit;
 }
 
+.input-field2 {
+  width: 200px;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid #888;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  box-sizing: border-box;
+}
+
 .input-field:focus-visible,
+.input-field2:focus-visible,
 .submit-btn:focus-visible,
 .secondary-btn:focus-visible,
 .nav-link:focus-visible {
@@ -173,7 +202,8 @@ label.info-field {
 
 .submit-btn,
 .secondary-btn {
-  min-height: 2.5rem;
+  margin-top: 0.5rem;
+  min-height: 1rem;
   padding: 0.5rem 1rem;
   border: 1px solid var(--accent);
   border-radius: 4px;
@@ -201,14 +231,14 @@ label.info-field {
 }
 
 .data-table {
-  width: 100%;
+  width: fit-content;
   border-collapse: collapse;
   text-align: left;
 }
 
 .data-table th,
 .data-table td {
-  padding: 0.6rem;
+  padding: 0.75rem;
   border: 1px solid var(--border);
 }
 
