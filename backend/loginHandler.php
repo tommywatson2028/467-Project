@@ -43,8 +43,8 @@ $passwordInput = $_POST['Password'];
 
             // store employee information in the session
             $_SESSION['EmpID'] = $row['EmpID'];
-	    $_SESSION['IsAdmin'] = (bool)$row['IsAdmin'];
-	    $_SESSION['FirstName'] = $row['FirstName'];
+	        $_SESSION['IsAdmin'] = (bool)$row['IsAdmin'];
+	        $_SESSION['FirstName'] = $row['FirstName'];
 
             // send employee to dashboard
             header('Location: ../web-login/employeeDashboard.php');

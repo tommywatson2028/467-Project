@@ -29,12 +29,12 @@ if (!isset($_SESSION['EmpID'])) {
                 <h3>Welcome, <?php echo htmlspecialchars($_SESSION['FirstName']); ?>! please select which system to access.</h3>
             </div>
             <div class="dashboard-card">
-                <h2>Warehouse System</h2>
-                <a class="dashboard-link" href="../web-employee/warehouseIndex.php">Go</a>
+                <h2>Workstation System</h2>
+                <a class="dashboard-link" href="../web-employee/workstation.php">Go</a>
             </div>
             <div class="dashboard-card">
                 <h2>Reveiving Desk</h2>
-                <a class="dashboard-link" href="../web-employee/receivingIndex.php">Go</a>
+                <a class="dashboard-link" href="../web-employee/receivingDesk.php">Go</a>
             </div>
             <?php if ($_SESSION['IsAdmin']): ?>
                 <div class="dashboard-card">

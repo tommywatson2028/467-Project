@@ -1,3 +1,10 @@
+<?php
+	// show error if login failed
+	if(isset($_GET['failed'])){
+		echo "<a class='error' href='createAccount.php'>Login attempt failed, please try again</a>";
+	}
+?>
+
 <html>
     <head>
         <title>Create Account</title>
@@ -11,11 +18,11 @@
             <form method="POST" action="../backend/createEmployeeAccount.php" class="login-form"> 
                 <div class="form-group">
 					<label>First name*</label><br>
-					<input type="text" name="First_Name" class="input-field"><br>
+					<input type="text" name="FirstName" class="input-field"><br>
 				</div>
                 <div class="form-group">
 					<label>Last name*</label><br>
-					<input type="text" name="Last_Name" class="input-field"><br>
+					<input type="text" name="LastName" class="input-field"><br>
 				</div>
 				<div class="form-group">
 					<label>Email*</label><br>
