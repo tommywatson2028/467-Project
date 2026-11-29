@@ -19,12 +19,7 @@
         echo 'Connection to database failed: ' . $e->getMessage();
     }
 
-    $step1 = "SELECT parts.number, parts.description, parts.price, parts.weight, INVENTORY.InvQty FROM parts
-    JOIN INVENTORY ON parts.number = INVENTORY.Num;";
-    $result1 = $pdo->query($step1);
-    $answer1 = $result1->fetchAll(PDO::FETCH_ASSOC);
-
-    $step2 = "SELECT TrackingID, Status, Total, Name, CCNumber, City, Street, Contact FROM ORDERS;";
+    $step2 = "SELECT TrackingID, Status, TotalPrice, TotalWeight, Name FROM ORDERS;";
     $result2 = $pdo->query($step2);
     $answer2 = $result2->fetchAll(PDO::FETCH_ASSOC);
 
@@ -92,9 +87,10 @@
         }
         else
         {
-            $checkStmt = $pdo->prepare("SELECT ORDERS.TrackingID, ORDERS.Name, ORDERS.Street, ORDERS.City, REQUESTS.Num, REQUESTS.OrderQty, PARTS.Description FROM ORDERS
+            $checkStmt = $pdo->prepare("SELECT ORDERS.TrackingID, ORDERS.Name, ORDERS.Street, ORDERS.City, REQUESTS.Num, REQUESTS.OrderQty, parts.description, INVENTORY.InvQty FROM ORDERS
             JOIN REQUESTS ON ORDERS.TrackingID = REQUESTS.TrackingID
-            JOIN PARTS ON REQUESTS.Num = PARTS.Num
+            JOIN parts ON REQUESTS.Num = parts.number
+            LEFT JOIN INVENTORY ON REQUESTS.Num = INVENTORY.Num
             WHERE ORDERS.TrackingID = ?");
             $checkStmt->execute([$trackingID]);
             $items = $checkStmt->fetchAll(PDO::FETCH_ASSOC);
@@ -134,28 +130,8 @@ Then send the customer an email that the order has shipped
             </form>
         </nav>
         <div class="page-header">
-            <img class="logo" src='../shared/images/NEMT_LOGO.png' alt="NEMT Auto Parts">
+            <img class="logo" src='../shared/images/NEMT_LOGO.png' alt="NEMT Auto parts">
             <h1 class="title">Orders</h1>
-        </div>
-
-        <div class="adm-card">
-        <h2 class="table-title">Parts</h2>
-        <table class="data-table">
-            <tr>
-                <?php if (!empty($answer1)): ?>
-                    <?php foreach ($answer1[0] as $key => $value): ?>
-                        <th><?= htmlspecialchars($key) ?></th>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            </tr>
-            <?php foreach ($answer1 as $row): ?>
-                <tr>
-                    <?php foreach ($row as $value): ?>
-                        <td><?= htmlspecialchars($value) ?></td>
-                    <?php endforeach; ?>
-                </tr>
-            <?php endforeach; ?>
-        </table>
         </div>
 
         <div class="adm-card">
@@ -209,12 +185,23 @@ Then send the customer an email that the order has shipped
         City: <?= htmlspecialchars($first['City']) ?></h3>
 
         <table class="data-table">
-            <tr><th>Part #</th><th>Description</th><th>Qty</th></tr>
+            <tr><th>Part #</th><th>Description</th><th>Qty</th><th>Inventory Status</th></tr>
             <?php foreach ($items as $item): ?>
                 <tr>
                     <td><?= htmlspecialchars($item['Num']) ?></td>
-                    <td><?= htmlspecialchars($item['Description']) ?></td>
+                    <td><?= htmlspecialchars($item['description']) ?></td>
                     <td><?= htmlspecialchars($item['OrderQty']) ?></td>
+                    <td><?php
+                        if ($item['InvQty'] === null) {
+                            echo 'Inventory unavailable';
+                        } elseif ($item['InvQty'] <= 0) {
+                            echo 'Out of Stock';
+                        } elseif ($item['InvQty'] <= 5) {
+                            echo 'Low Stock';
+                        } else {
+                            echo 'In Stock';
+                        }
+                    ?></td>
                 </tr>
             <?php endforeach; ?>
         </table>
