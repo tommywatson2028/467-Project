@@ -62,7 +62,10 @@
 
             if(!$answer2)
             {
-                $invalidRequest = true;
+                $insertSql = $pdo->prepare("INSERT INTO INVENTORY (Num, InvQty) VALUES (?,?)");
+                $insertSql->execute([$part, $qty]);
+                header("Location: " . $_SERVER['PHP_SELF'] . "?updated=1&part=" . urlencode($part));
+                exit();
             }
             else
             {
@@ -131,6 +134,7 @@ Allow Employees to add InvQty to parts using the Part #'s
                     <?php foreach ($answer1[0] as $key => $value): ?>
                         <th><?= htmlspecialchars($key) ?></th>
                     <?php endforeach; ?>
+                        <th>Inventory Status</th
                 <?php endif; ?>
             </tr>
             <?php foreach ($answer1 as $row): ?>
@@ -138,6 +142,17 @@ Allow Employees to add InvQty to parts using the Part #'s
                     <?php foreach ($row as $value): ?>
                         <td><?= htmlspecialchars($value) ?></td>
                     <?php endforeach; ?>
+                        <td><?php
+                        if ($row['InvQty'] === null) {
+                            echo 'Inventory unavailable';
+                        } elseif ($row['InvQty'] <= 0) {
+                            echo 'Out of Stock';
+                        } elseif ($row['InvQty'] <= 5) {
+                            echo 'Low Stock';
+                        } else {
+                            echo 'In Stock';
+                        }
+                    ?></td>
                 </tr>
             <?php endforeach; ?>
         </table>
@@ -153,7 +168,7 @@ Allow Employees to add InvQty to parts using the Part #'s
                 <?php endwhile; ?>
                 </select>
             </label>
-            <label>Qty:<input class="input-field2" type='numberber' name='qty'></label>
+            <label>Qty:<input class="input-field2" type='number' name='qty'></label>
             
             <input class='submit-btn' type='submit' name='step2' value='Add to InvQty'>
         </form>
