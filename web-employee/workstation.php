@@ -206,7 +206,7 @@ Then send the customer an email that the order has shipped
             <?php endforeach; ?>
         </table>
 
-        <form method='POST'>
+        <form action="../email-system/shippingEmailHandler.php" method='POST'>
             <input class='submit-btn' type='hidden' name='order' value='<?= (string)$trackingID ?>'>
             <input class='submit-btn' type='submit' name='step4' value='Ship Order'>
         </form>

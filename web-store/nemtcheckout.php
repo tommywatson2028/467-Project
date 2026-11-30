@@ -442,7 +442,7 @@
         </p>
 
         <?php endif; ?>
-        <form method="POST" class="track-form">
+        <form method="POST" action="../email-system/orderEmailHandler.php" class="track-form">
             <input type="text" placeholder="Name" name="User_Name" required>
             <input type="text" placeholder="Email" name="Email_Add" required>
             <input type="text" placeholder="Credit Card Number" name="Credit_Card" required>
