@@ -2,7 +2,7 @@
 session_start();
 
 if (!isset($_SESSION['EmpID'])) {
-    header('Location: ../web-login/loginPage.php');
+    header('Location: loginPage.php');
     exit();
 }
 ?>
@@ -18,7 +18,6 @@ if (!isset($_SESSION['EmpID'])) {
     <body class="dashboard-page">
         <nav class="nav-bar" aria-label="Main navigation">
             <a class="nav-link active" href="employeeDashboard.php">Dashboard</a>
-            <a class="nav-link" href="../web-store/index.php">Webstore</a>
             <form class="nav-logout" action="../backend/logout.php" method="POST">
                 <button type="submit">Log Out</button>
             </form>

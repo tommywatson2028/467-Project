@@ -6,7 +6,7 @@ session_start();
 //otherwise, send to login
 if($_SERVER["REQUEST_METHOD"] == "POST") {
 	//connect to database
-	include '../shared/setConnectionParams.php';
+	include '../../shared/setConnectionParams.php';
 	try { // if something goes wrong, an exception is thrown
 		$pdo = new PDO($dsn, $username, $password);
 	}
@@ -15,7 +15,7 @@ if($_SERVER["REQUEST_METHOD"] == "POST") {
 	}
 } else {
     // if not accessed via POST, redirect to login page
-    header('Location: ../web-login/loginPage.php');
+    header('Location: ../../web-login/loginPage.php');
     exit;
 }
 
@@ -47,18 +47,18 @@ $passwordInput = $_POST['Password'];
 	        $_SESSION['FirstName'] = $row['FirstName'];
 
             // send employee to dashboard
-            header('Location: ../web-login/employeeDashboard.php');
+            header('Location: ../../web-login/employeeDashboard.php');
             exit;
 
         } else {
             // incorrect password
-            header('Location: ../web-login/loginPage.php?failed=1');
+            header('Location: ../../web-login/loginPage.php?failed=1');
             exit;
         }
 
     } else {
         // username does not exist
-        header('Location: ../web-login/loginPage.php?failed=1');
+        header('Location: ../../web-login/loginPage.php?failed=1');
         exit;
     }
 ?>

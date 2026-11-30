@@ -1,4 +1,12 @@
 <?php
+session_start();
+
+// Check admin privileges
+if (!isset($_SESSION['EmpID']) || $_SESSION['IsAdmin'] !== true) {
+    header('Location: ../web-login/employeeDashboard.php');
+    exit();
+}
+
 include '../shared/helpers.php';
 include '../backend/adminFunctions.php'; // backend provides get_order()
 include '../shared/setConnectionParams.php';
@@ -7,12 +15,13 @@ try {
   $pdo = new PDO($dsn, $username, $password);
 }
 catch (PDOException $e) {
-   echo 'Connection to database failed: ' . $e->getMessage();
+  error_log($e->getMessage());
+  http_response_code(500);
+  exit('Connection to database failed.');
 }
 
-// Expected: ['id','date','status','customer_name','email','address','auth_number','weight',
-//            'subtotal','shipping','total','items'=>[['part_number','description','qty','price']]] or null
-$order = get_order($_GET['id'] ?? '', $pdo);
+$id = $_GET['id'] ?? '';
+$order = is_string($id) ? get_order($id, $pdo) : null;
 ?>
 <!DOCTYPE html>
 <html>
@@ -21,14 +30,18 @@ $order = get_order($_GET['id'] ?? '', $pdo);
   <title>Admin - Order Detail</title>
   <link rel="stylesheet" href='../shared/css/styles.css'>
 </head>
-<nav class="nav-bar">
-    <a href='index.php' class="nav-link">Orders</a>
-    <a href='shipping.php' class="nav-link">Shipping Charges</a>
-</nav>
 <body class="adm-page">
+<nav class="nav-bar">
+    <a href='index.php' class="nav-link">↩ Back</a>
+    <a href='index.php' class="nav-link active">Orders</a>
+    <a href='shipping.php' class="nav-link">Shipping Charges</a>
+    <form class="nav-logout" action="../backend/logout.php" method="POST">
+      <button type="submit">Log Out</button>
+    </form>
+</nav>
   <div class="page-header">
     <img class="logo" src='../shared/images/NEMT_LOGO.png' alt="NEMT Auto Parts">
-    <h1 class="title">ADMIN - ORDER <?= $order ? '#' . h($order['id']) : '' ?></h1>
+    <h1 class="title">Order <?= $order ? '#' . h($order['id']) : '' ?></h1>
   </div>
   
 
@@ -42,24 +55,23 @@ $order = get_order($_GET['id'] ?? '', $pdo);
       <dt>Customer</dt><dd><?= h($order['customer_name']) ?></dd>
       <dt>Email</dt><dd><?= h($order['email']) ?></dd>
       <dt>City</dt><dd><?= h($order['city']) ?></dd>
-      <dt>Authorization #</dt><dd><?= h($order['cc_num']) ?></dd>
+      <dt>Street</dt><dd><?= h($order['street']) ?></dd>
+      <dt>Card</dt><dd><?= $order['cc_num'] ? '**** ' . h(substr($order['cc_num'], -4)) : 'Not available' ?></dd>
       <dt>Total weight</dt><dd><?= h($order['weight']) ?> lb</dd>
     </dl>
 
     <table class="data-table">
-      <tr><th>Part #</th><th>Description</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Line total</th></tr>
+      <tr><th>Part #</th><th>Description</th><th class="num">Qty</th><th class="num">Unit Price</th><th class="num">Line Total</th></tr>
       <?php foreach ($order['items'] as $i): ?>
       <tr>
         <td><?= h($i['part_number']) ?></td>
         <td><?= h($i['description']) ?></td>
         <td class="num"><?= h($i['qty']) ?></td>
-        <td class="num"><?= money($i['price']) ?></td>
-        <td class="num"><?= money($i['price'] * $i['qty']) ?></td>
+        <td class="num"><?= $i['price'] === null ? 'Not available' : money($i['price']) ?></td>
+        <td class="num"><?= $i['price'] === null ? 'Not available' : money($i['price'] * $i['qty']) ?></td>
       </tr>
       <?php endforeach; ?>
-      <tr><td colspan="4" class="num">Subtotal</td><td class="num"><?= money($order['subtotal']) ?></td></tr>
-      <tr><td colspan="4" class="num">Shipping &amp; handling</td><td class="num"><?= money($order['shipping']) ?></td></tr>
-      <tr><td colspan="4" class="num">Total</td><td class="num"><?= money($order['total']) ?></td></tr>
+      <tr><td colspan="4" class="num">Order total</td><td class="num"><?= money($order['total']) ?></td></tr>
     </table>
     <?php endif; ?>
   </div>

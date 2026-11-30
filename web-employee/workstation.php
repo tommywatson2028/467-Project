@@ -27,7 +27,7 @@
     $shippingColor = 'red';
     if(isset($_POST['step4']))
     {
-        $shipID = filter_input(INPUT_POST, 'order', FILTER_VALIDATE_INT);
+        $shipID = filter_input(INPUT_POST, 'order', FILTER_DEFAULT);
 
         if(!$shipID)
         {
@@ -79,7 +79,7 @@
     $items = [];
     if(isset($_POST['step3']))
     {
-        $trackingID = filter_input(INPUT_POST, 'order', FILTER_VALIDATE_INT);
+        $trackingID = filter_input(INPUT_POST, 'order', FILTER_DEFAULT);
 
         if(!$trackingID)
         {
@@ -207,7 +207,7 @@ Then send the customer an email that the order has shipped
         </table>
 
         <form method='POST'>
-            <input class='submit-btn' type='hidden' name='order' value='<?= (int)$trackingID ?>'>
+            <input class='submit-btn' type='hidden' name='order' value='<?= (string)$trackingID ?>'>
             <input class='submit-btn' type='submit' name='step4' value='Ship Order'>
         </form>
         </div>

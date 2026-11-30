@@ -22,7 +22,17 @@ VALUES
     (2,4),
     (3,8),
     (4,100),
-    (5,35);
+    (5,35),
+    (6,12),
+    (7,6),
+    (8,3),
+    (9,10),
+    (10,25),
+
+INSERT INTO INVENTORY (Num, InvQty)
+SELECT parts.number, 10
+FROM parts
+WHERE NOT EXISTS (SELECT 1 FROM INVENTORY WHERE INVENTORY.Num = parts.number);
 
 INSERT INTO REQUESTS
     (TrackingID, Num, OrderQty)
