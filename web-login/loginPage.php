@@ -19,15 +19,15 @@
 		<div class="login-card">
 			<img class="logo" src="../shared/images/NEMT_LOGO.png" alt="NEMT Auto Parts Logo">
 			<h2>Welcome back</h2>
-			<form method="POST" action="../backend/loginHandler.php" class="login-form"> 
+			<form method="POST" action="../backend/login-svc/loginHandler.php" class="login-form"> 
 				<div class="form-group">
 					<label>Username*</label><br>
-					<input type="text" name="Username" class="input-field"><br>
+					<input type="text" name="Username" class="input-field" required><br>
 				</div>
 
 				<div class="form-group">
 					<label>Password*</label><br>
-					<input type="password" name="Password" class="input-field"><br>
+					<input type="password" name="Password" class="input-field" required><br>
 				</div>
 
 				<input type="submit" value="Login" class="login-btn"><br>

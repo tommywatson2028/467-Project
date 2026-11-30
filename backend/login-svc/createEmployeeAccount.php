@@ -1,7 +1,7 @@
 <?php
     if($_SERVER["REQUEST_METHOD"] == "POST") {
         //connect to database
-        include '../shared/setConnectionParams.php';
+        include '../../shared/setConnectionParams.php';
         try { // if something goes wrong, an exception is thrown
             $pdo = new PDO($dsn, $username, $password);
         }
@@ -10,7 +10,7 @@
         }
     } else {
         // if not accessed via POST, redirect to login page
-        header('Location: ../web-login/createAccount.php');
+        header('Location: ../../web-login/createAccount.php');
         exit;
     }
 			
@@ -23,7 +23,7 @@
 	// Validate required fields
     if ( $firstName === '' || $lastName === '' || $email === '' || $usernameInput === '' || $passwordInput === '') {
         $message = "All fields are required.";
-        header('Location: ../web-login/createAccount.php?failed=1');
+        header('Location: ../../web-login/createAccount.php?failed=1');
         exit;		
     } else {
 		//check if username already exists
@@ -33,7 +33,7 @@
 		
 		if ($result->fetch()) {
 			$message = "Username or email already exists.";
-            header('Location: ../web-login/createAccount.php?failed=1');
+            header('Location: ../../web-login/createAccount.php?failed=1');
             exit;		
 		} else {
 			// Hash the employee's password
@@ -52,7 +52,7 @@
 			]);
 
 			$message = "Employee account created successfully!";
-            header('Location: ../web-login/loginPage.php');
+            header('Location: ../../web-login/loginPage.php');
             exit;
 		}		
 	}

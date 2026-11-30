@@ -31,25 +31,41 @@ function search_orders($filters, PDO $pdo): array {
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-function get_order(int $id, PDO $pdo): array {
+function get_order(string $id, PDO $pdo): ?array {
     $stmt = $pdo->prepare(
         "SELECT
-            OrderDate AS 'date',
-            'Status' AS 'status',
-            'Name' AS customer_name,
-            Contact AS email,
-            CCNumber AS cc_num
-            TotalPrice AS price,
-            TotalWeight AS 'weight',
-            City AS city,
-            Street AS street
+            TrackingID  AS id,
+            OrderDate   AS date,
+            Status      AS status,
+            Name        AS customer_name,
+            Contact     AS email,
+            CCNumber    AS cc_num,
+            TotalPrice  AS total,
+            TotalWeight AS weight,
+            City        AS city,
+            Street      AS street
         FROM ORDERS
         WHERE TrackingID = ?"
     );
     $stmt->execute([$id]);
 
     $order = $stmt->fetch(PDO::FETCH_ASSOC);
-    return $order ?: null;
+    if (!$order) {
+        return null;
+    }
+
+    $stmt = $pdo->prepare(
+        'SELECT parts.number AS part_number, parts.description AS description,
+                REQUESTS.OrderQty AS qty, parts.price AS price
+         FROM REQUESTS
+         JOIN parts ON REQUESTS.Num = parts.number
+         WHERE REQUESTS.TrackingID = ?
+         ORDER BY parts.number'
+    );
+    $stmt->execute([$id]);
+    $order['items'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    return $order;
 }
 
 // Retrieve all shipping brackets

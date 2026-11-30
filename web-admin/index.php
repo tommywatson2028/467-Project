@@ -1,4 +1,12 @@
 <?php
+session_start();
+
+// Check admin privileges
+if (!isset($_SESSION['EmpID']) || $_SESSION['IsAdmin'] !== true) {
+    header('Location: ../web-login/employeeDashboard.php');
+    exit();
+}
+
 include '../shared/helpers.php';
 include '../backend/adminFunctions.php'; // backend provides search_orders()
 include '../shared/setConnectionParams.php';
@@ -7,7 +15,9 @@ try {
   $pdo = new PDO($dsn, $username, $password);
 }
 catch (PDOException $e) {
-   echo 'Connection to database failed: ' . $e->getMessage();
+  error_log($e->getMessage());
+  http_response_code(500);
+  exit('Connection to database failed.');
 }
 
 // Expected: array of ['id', 'date', 'customer_name', 'status', 'total']
@@ -63,7 +73,7 @@ $status = $_GET['status'] ?? '';
         <tr><th>Order #</th><th>Date</th><th>Customer</th><th>Status</th><th class="num">Total</th></tr>
         <?php foreach ($orders as $o): ?>
         <tr>
-          <td><a class="nav-link" href="/web-admin/order.php?id=<?= urlencode($o['id']) ?>"><?= h($o['id']) ?></a></td>
+          <td><a class="nav-link" href="order.php?id=<?= urlencode($o['id']) ?>"><?= h($o['id']) ?></a></td>
           <td><?= h($o['date']) ?></td>
           <td><?= h($o['customer_name']) ?></td>
           <td><?= h($o['status']) ?></td>
