@@ -72,8 +72,14 @@
             </p>
         </form>
 
+        <a href="nemtcart.php" class="top-right-btn1">
+            My cart
+        </a>
+
         <a href="nemtstore.php" class="top-right-btn2">
             Home
         </a>
+
+        
     </body>
 </html>

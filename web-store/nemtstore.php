@@ -16,17 +16,53 @@
     $trackingID = session_id();
 
     $sortOptions = [
-    ''            => 'number ASC',
-    'price_asc'   => 'price ASC',
-    'price_desc'  => 'price DESC'
-    ];
+    ''           => 'number ASC',
+    'price_asc'  => 'price ASC',
+    'price_desc' => 'price DESC'
+];
 
-    $sort = $_GET['sort'] ?? $_POST['sort'] ?? '';
-    $orderBy = $sortOptions[$sort] ?? $sortOptions[''];
+$sort = $_GET['sort'] ?? $_POST['sort'] ?? '';
+$orderBy = $sortOptions[$sort] ?? $sortOptions[''];
 
-    $stmt = $pdo->prepare("SELECT * FROM parts ORDER BY $orderBy");
-    $stmt->execute();
-    $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$minPrice = trim((string)($_GET['min_price'] ?? $_POST['min_price'] ?? ''));
+$maxPrice = trim((string)($_GET['max_price'] ?? $_POST['max_price'] ?? ''));
+
+// Ignore invalid price values.
+if ($minPrice !== '' && !is_numeric($minPrice)) {
+    $minPrice = '';
+}
+if ($maxPrice !== '' && !is_numeric($maxPrice)) {
+    $maxPrice = '';
+}
+
+$hideOutOfStock =
+    ($_GET['hide_out_of_stock'] ?? $_POST['hide_out_of_stock'] ?? '') === '1';
+
+$where = [];
+$params = [];
+
+if ($minPrice !== '') {
+    $where[] = 'parts.price >= ?';
+    $params[] = (float)$minPrice;
+}
+if ($maxPrice !== '') {
+    $where[] = 'parts.price <= ?';
+    $params[] = (float)$maxPrice;
+}
+if ($hideOutOfStock) {
+    $where[] = 'COALESCE(INVENTORY.InvQty, 0) > 0';
+}
+
+$sql = 'SELECT parts.* FROM parts
+        LEFT JOIN INVENTORY ON INVENTORY.Num = parts.number';
+
+if ($where) {
+    $sql .= ' WHERE ' . implode(' AND ', $where);
+}
+
+$stmt = $pdo->prepare($sql . ' ORDER BY ' . $orderBy);
+$stmt->execute($params);
+$products = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     if(isset($_POST['qty']))
     {
@@ -82,7 +118,7 @@
             // Prevent adding item if it is out of stock
             if ($stockQty < 1)
             {
-                echo "This item is out of stock.";
+                echo "<p>This item is out of stock.</p>";
             }
             else
             {
@@ -122,7 +158,23 @@
                 <option value="price_asc" <?= $sort === 'price_asc' ? 'selected' : '' ?>>Price: Low to High</option>
                 <option value="price_desc" <?= $sort === 'price_desc' ? 'selected' : '' ?>>Price: High to Low</option>
             </select>
-            <button class="button1" type="submit">Sort</button>
+
+            <label for="min_price">Minimum price:</label>
+            <input type="number" name="min_price" id="min_price" min="0" step="0.01"
+                value="<?= htmlspecialchars($minPrice, ENT_QUOTES, 'UTF-8') ?>">
+
+            <label for="max_price">Maximum price:</label>
+            <input type="number" name="max_price" id="max_price" min="0" step="0.01"
+                value="<?= htmlspecialchars($maxPrice, ENT_QUOTES, 'UTF-8') ?>">
+
+            <label>
+                <input type="checkbox" name="hide_out_of_stock" value="1"
+                    <?= $hideOutOfStock ? 'checked' : '' ?>>
+                Hide out-of-stock items
+            </label>
+
+            <button class="button1" type="submit">Apply filters</button>
+            <a href="nemtstore.php" class="button1">Clear filters</a>
         </form>
 
         <table>
@@ -133,26 +185,26 @@
                     foreach ($products as $product)
                     {
                         //this makes the table 3 wide
-                        if ($count % 3 == 0 && $count != 0)
+                        if ($count % 5 == 0 && $count != 0)
                         {
                             echo "</tr><tr>";
                         }
 
                         echo "
-                        <td width='33.33%'>
+                        <td width='20%'>
                             <br>
                             <a href='nemtproduct.php?id={$product['number']}'>
-                                <img src='{$product['pictureURL']}' width='300' height='auto'/>
+                                <img src='{$product['pictureURL']}' width='180' height='auto'/>
                             </a>
 
+                            <p>{$product['description']}</p>
+                            <p>\${$product['price']}</p>
                             <form method='post'>
                                 <button class='button button1' type='submit' name='addtocart'>ADD TO CART</button>
                                 <input type='hidden' name='part_num' value='{$product['number']}'>
                                 <input type='hidden' name='sort' value='{$sort}'>
                             </form>
-
-                            <p>{$product['description']}</p>
-                            <p>\${$product['price']}</p>
+                            
                             <br>
                         </td>
                         ";

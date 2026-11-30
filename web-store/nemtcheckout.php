@@ -31,7 +31,6 @@
     $sqlPrepared->execute([$trackingID]);
     $cartItems = $sqlPrepared->fetchAll(PDO::FETCH_ASSOC);
 
-
     $sqlBrackets = $pdo->prepare("
         SELECT * FROM BRACKETS 
     ");
@@ -102,9 +101,12 @@
         {
             // Insert the order
             $sqlInsert = $pdo->prepare("
-                INSERT INTO ORDERS (TrackingID, Status, TotalPrice, TotalWeight, Name, CCNumber, City, Street, Contact)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO ORDERS (TrackingID, Status, TotalPrice, TotalWeight, Name, CCNumber, City, Street, Contact, OrderDate)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ");
+            date_default_timezone_set('America/Chicago');
+            $now = new DateTime();
+            $formatedNow = $now->format('Y-m-d');
 
             $sqlInsert->execute([
                 $trackingID,
@@ -115,7 +117,8 @@
                 $CreditCard,
                 $BillAdd,
                 $ShipAdd, 
-                $EmailAdd
+                $EmailAdd,
+                $formatedNow
             ]);
             
             foreach($cartItems as $item)
