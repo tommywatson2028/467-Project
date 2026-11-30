@@ -1,14 +1,15 @@
 <?php
-    try 
-    {
-        $username = "z1977897";
-        $password = "2004Mar29";
-        $dsn = "mysql:host=courses;dbname=z1977897";
+    include '../shared/setConnectionParams.php';
+
+    ini_set('display_errors', 1);
+    ini_set('display_startup_errors', 1);
+    error_reporting(E_ALL);
+
+    try {
         $pdo = new PDO($dsn, $username, $password);
     }
-    catch(PDOException $e)
-    {
-        echo "Connection to database failed: " . $e->getMessage();
+    catch (PDOException $e) {
+        echo 'Connection to database failed: ' . $e->getMessage();
     }
 
     session_start();
@@ -71,8 +72,14 @@
             </p>
         </form>
 
+        <a href="nemtcart.php" class="top-right-btn1">
+            My cart
+        </a>
+
         <a href="nemtstore.php" class="top-right-btn2">
             Home
         </a>
+
+        
     </body>
 </html>

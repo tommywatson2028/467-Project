@@ -1,14 +1,15 @@
 <?php
-    try 
-    {
-        $username = "z1977897";
-        $password = "2004Mar29";
-        $dsn = "mysql:host=courses;dbname=z1977897";
+    include '../shared/setConnectionParams.php';
+
+    ini_set('display_errors', 1);
+    ini_set('display_startup_errors', 1);
+    error_reporting(E_ALL);
+
+    try {
         $pdo = new PDO($dsn, $username, $password);
     }
-    catch(PDOException $e)
-    {
-        echo "Connection to database failed: " . $e->getMessage();
+    catch (PDOException $e) {
+        echo 'Connection to database failed: ' . $e->getMessage();
     }
 
     session_start();
@@ -29,7 +30,6 @@
 
     $sqlPrepared->execute([$trackingID]);
     $cartItems = $sqlPrepared->fetchAll(PDO::FETCH_ASSOC);
-
 
     $sqlBrackets = $pdo->prepare("
         SELECT * FROM BRACKETS 
@@ -101,9 +101,12 @@
         {
             // Insert the order
             $sqlInsert = $pdo->prepare("
-                INSERT INTO ORDERS (TrackingID, Status, TotalPrice, TotalWeight, Name, CCNumber, City, Street, Contact)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO ORDERS (TrackingID, Status, TotalPrice, TotalWeight, Name, CCNumber, City, Street, Contact, OrderDate)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ");
+            date_default_timezone_set('America/Chicago');
+            $now = new DateTime();
+            $formatedNow = $now->format('Y-m-d');
 
             $sqlInsert->execute([
                 $trackingID,
@@ -114,7 +117,8 @@
                 $CreditCard,
                 $BillAdd,
                 $ShipAdd, 
-                $EmailAdd
+                $EmailAdd,
+                $formatedNow
             ]);
             
             foreach($cartItems as $item)

@@ -1,16 +1,15 @@
 <?php
-    $username = "z1977897";//Will be changed later
-    $passwd = "2004Mar29";//Will be changed later
+    include '../shared/setConnectionParams.php';
 
-    try
-    {
-        $dsn = "mysql:host=courses;dbname={$username}";
-        $pdo = new PDO($dsn, $username, $passwd);
+    ini_set('display_errors', 1);
+    ini_set('display_startup_errors', 1);
+    error_reporting(E_ALL);
+
+    try {
+        $pdo = new PDO($dsn, $username, $password);
     }
-    catch(PDOException $e)
-    {
-        echo "Connection failed " . $e->getmessage();
-        exit();
+    catch (PDOException $e) {
+        echo 'Connection to database failed: ' . $e->getMessage();
     }
          
     session_start();
