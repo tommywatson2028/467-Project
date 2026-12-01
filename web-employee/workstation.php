@@ -7,7 +7,6 @@
     }
 
     include '../shared/setConnectionParams.php';
-    require_once __DIR__ . '/../shared/helpers.php';
     require_once __DIR__ . '/../email-system/shippingEmailHandler.php';
     require_once __DIR__ . '/../backend/partCatalog.php';
 
