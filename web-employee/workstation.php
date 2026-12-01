@@ -7,13 +7,15 @@
     }
 
     include '../shared/setConnectionParams.php';
+    require_once __DIR__ . '/../email-system/shippingEmailHandler.php';
+    require_once __DIR__ . '/../backend/partCatalog.php';
 
     ini_set('display_errors', 1);
     ini_set('display_startup_errors', 1);
     error_reporting(E_ALL);
 
     try {
-        $pdo = new PDO($dsn, $username, $password);
+        $pdo = new PDO($dsn, $username, $password, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     }
     catch (PDOException $e) {
         echo 'Connection to database failed: ' . $e->getMessage();
@@ -25,6 +27,7 @@
 
     $shippingMessage = '';
     $shippingColor = 'red';
+    $emailError = '';
     if(isset($_POST['step4']))
     {
         $shipID = filter_input(INPUT_POST, 'order', FILTER_DEFAULT);
@@ -35,41 +38,26 @@
         }
         else
         {
-            $pdo->beginTransaction();
-
-            $statusStmt = $pdo->prepare("UPDATE ORDERS SET Status = 'Shipped'
-            WHERE TrackingID = ? AND Status = 'Processed'");
-            $statusStmt->execute([$shipID]);
-
-            if($statusStmt->rowCount() !== 1)
-            {
-                $pdo->rollBack();
-                $shippingMessage = 'Order was already shipped.';
+            try {
+                $statusStmt = $pdo->prepare("UPDATE ORDERS SET Status = 'Shipped'
+                WHERE TrackingID = ? AND Status = 'Processed'");
+                $statusStmt->execute([$shipID]);
+                $shipped = $statusStmt->rowCount() === 1;
+            } catch (PDOException $e) {
+                error_log($e->getMessage());
+                $shipped = false;
+                $shippingMessage = 'Unable to ship order. Please try again.';
             }
-            else
-            {
-                $checkStmt2 = $pdo->prepare("SELECT COUNT(*) FROM INVENTORY
-                JOIN REQUESTS ON INVENTORY.Num = REQUESTS.Num
-                WHERE REQUESTS.TrackingID = ?
-                AND REQUESTS.OrderQty > INVENTORY.InvQty");
-                $checkStmt2->execute([$shipID]);
 
-                if ($checkStmt2->fetchColumn() > 0)
-                {
-                    $pdo->rollBack();
-                    $shippingMessage = "Can't ship order, insufficient inventory";
+            if ($shipped) {
+                $shippingMessage = 'Order Shipped!';
+                $shippingColor = 'green';
+                $emailSent = sendShippingConfirmationEmail($pdo, $shipID);
+                if (!$emailSent) {
+                    $emailError = 'Failed to send confirmation email.';
                 }
-                else
-                {
-                    $updateSql = $pdo->prepare("UPDATE INVENTORY JOIN REQUESTS ON INVENTORY.Num = REQUESTS.Num
-                    SET INVENTORY.InvQty = INVENTORY.InvQty - REQUESTS.OrderQty
-                    WHERE REQUESTS.TrackingID = ?");
-                    $updateSql->execute([$shipID]);
-
-                    $pdo->commit();
-                    $shippingMessage = 'Order Shipped!';
-                    $shippingColor = 'green';
-                }
+            } elseif ($shippingMessage === '') {
+                $shippingMessage = 'Order not found or already shipped.';
             }
         }
     }
@@ -87,10 +75,8 @@
         }
         else
         {
-            $checkStmt = $pdo->prepare("SELECT ORDERS.TrackingID, ORDERS.Name, ORDERS.Street, ORDERS.City, REQUESTS.Num, REQUESTS.OrderQty, parts.description, INVENTORY.InvQty FROM ORDERS
+            $checkStmt = $pdo->prepare("SELECT ORDERS.TrackingID, ORDERS.Name, ORDERS.Street, ORDERS.City, REQUESTS.Num, REQUESTS.OrderQty, REQUESTS.PartDescription FROM ORDERS
             JOIN REQUESTS ON ORDERS.TrackingID = REQUESTS.TrackingID
-            JOIN parts ON REQUESTS.Num = parts.number
-            LEFT JOIN INVENTORY ON REQUESTS.Num = INVENTORY.Num
             WHERE ORDERS.TrackingID = ?");
             $checkStmt->execute([$trackingID]);
             $items = $checkStmt->fetchAll(PDO::FETCH_ASSOC);
@@ -101,7 +87,21 @@
             }
             else
             {
-                $first = $items[0];
+                try {
+                    $missingItems = array_filter($items, function ($item) {
+                        return $item['PartDescription'] === null;
+                    });
+                    $parts = catalog_parts_by_number($pdo, array_column($missingItems, 'Num'));
+                    foreach ($items as &$item) {
+                        $item['description'] = $item['PartDescription'] ?? $parts[$item['Num']]['description'] ?? 'Part unavailable';
+                    }
+                    unset($item);
+                    $first = $items[0];
+                } catch (Throwable $e) {
+                    error_log($e->getMessage());
+                    $packingError = 'Unable to load part details. Please try again.';
+                    $items = [];
+                }
             }
         }
     }
@@ -125,7 +125,7 @@ Then send the customer an email that the order has shipped
         <nav class="nav-bar" aria-label="Main navigation">
             <a href='../web-login/employeeDashboard.php' class="nav-link">↩ Back</a>
             <a href='workstation.php' class="nav-link active">Workstation</a>
-            <form class="nav-logout" action="../backend/logout.php" method="POST">
+            <form class="nav-logout" action="../backend/login-svc/logout.php" method="POST">
             <button type="submit">Log Out</button>
             </form>
         </nav>
@@ -185,23 +185,12 @@ Then send the customer an email that the order has shipped
         City: <?= htmlspecialchars($first['City']) ?></h3>
 
         <table class="data-table">
-            <tr><th>Part #</th><th>Description</th><th>Qty</th><th>Inventory Status</th></tr>
+            <tr><th>Part #</th><th>Description</th><th>Qty</th></tr>
             <?php foreach ($items as $item): ?>
                 <tr>
                     <td><?= htmlspecialchars($item['Num']) ?></td>
                     <td><?= htmlspecialchars($item['description']) ?></td>
                     <td><?= htmlspecialchars($item['OrderQty']) ?></td>
-                    <td><?php
-                        if ($item['InvQty'] === null) {
-                            echo 'Inventory unavailable';
-                        } elseif ($item['InvQty'] <= 0) {
-                            echo 'Out of Stock';
-                        } elseif ($item['InvQty'] <= 5) {
-                            echo 'Low Stock';
-                        } else {
-                            echo 'In Stock';
-                        }
-                    ?></td>
                 </tr>
             <?php endforeach; ?>
         </table>
@@ -211,6 +200,9 @@ Then send the customer an email that the order has shipped
             <input class='submit-btn' type='submit' name='step4' value='Ship Order'>
         </form>
         </div>
+        <?php if ($emailError): ?>
+        <p style='color:red'><?= htmlspecialchars($emailError) ?></p>
+        <?php endif; ?>
     <?php endif; ?>
     </body>
 </html>

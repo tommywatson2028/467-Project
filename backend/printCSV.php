@@ -12,12 +12,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['step3'])) {
 }
 
 include '../shared/setConnectionParams.php';
+require_once __DIR__ . '/receivingDeskFunctions.php';
 
 try {
     $pdo = new PDO($dsn, $username, $password);
-    $parts = $pdo->query("SELECT parts.number, parts.description, INVENTORY.InvQty, parts.price
-        FROM parts JOIN INVENTORY ON parts.number = INVENTORY.Num");
-} catch (PDOException $e) {
+    $parts = get_inventory($pdo);
+} catch (Throwable $e) {
+    error_log($e->getMessage());
     http_response_code(500);
     exit('Unable to export inventory.');
 }
@@ -27,8 +28,10 @@ header('Content-Disposition: attachment; filename="inventory.csv"');
 
 $output = fopen('php://output', 'w');
 fputcsv($output, ['Part Number', 'Description', 'Available Quantity', 'Unit Price'], ',', '"', '');
-while ($row = $parts->fetch(PDO::FETCH_NUM)) {
-    fputcsv($output, $row, ',', '"', '');
+foreach ($parts as $part) {
+    if ($part['InvQty'] !== null) {
+        fputcsv($output, [$part['number'], $part['description'], $part['InvQty'], $part['price']], ',', '"', '');
+    }
 }
 fclose($output);
 exit();

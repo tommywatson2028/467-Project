@@ -18,7 +18,7 @@ if (!isset($_SESSION['EmpID'])) {
     <body class="dashboard-page">
         <nav class="nav-bar" aria-label="Main navigation">
             <a class="nav-link active" href="employeeDashboard.php">Dashboard</a>
-            <form class="nav-logout" action="../backend/logout.php" method="POST">
+            <form class="nav-logout" action="../backend/login-svc/logout.php" method="POST">
                 <button type="submit">Log Out</button>
             </form>
         </nav>
@@ -29,6 +29,7 @@ if (!isset($_SESSION['EmpID'])) {
             </div>
             <div class="dashboard-card">
                 <h2>Workstation System</h2>
+                <h3>This is the workstation</h3>
                 <a class="dashboard-link" href="../web-employee/workstation.php">Go</a>
             </div>
             <div class="dashboard-card">

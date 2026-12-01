@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/partCatalog.php';
+
 function search_orders($filters, PDO $pdo): array {
     $sql = 'SELECT TrackingID AS id, OrderDate AS date, Name AS customer_name,
                    Status AS status, TotalPrice AS total FROM ORDERS';
@@ -55,12 +57,12 @@ function get_order(string $id, PDO $pdo): ?array {
     }
 
     $stmt = $pdo->prepare(
-        'SELECT parts.number AS part_number, parts.description AS description,
-                REQUESTS.OrderQty AS qty, parts.price AS price
+        'SELECT REQUESTS.Num AS part_number, REQUESTS.OrderQty AS qty,
+            COALESCE(REQUESTS.PartDescription, \'Not available\') AS description,
+            REQUESTS.UnitPrice AS price
          FROM REQUESTS
-         JOIN parts ON REQUESTS.Num = parts.number
          WHERE REQUESTS.TrackingID = ?
-         ORDER BY parts.number'
+         ORDER BY REQUESTS.Num'
     );
     $stmt->execute([$id]);
     $order['items'] = $stmt->fetchAll(PDO::FETCH_ASSOC);

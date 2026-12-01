@@ -3,9 +3,9 @@
 INSERT INTO ORDERS
     (TrackingID, Status, TotalPrice, TotalWeight, Name, CCNumber, City, Street, Contact, OrderDate)
 VALUES
-    (0001,'Shipped',1,12,'John Smith','0000000000000000','Normalville','Average St.','test1.user@example.com','2026-11-29'),
-    (5872,'Processed',749.99,120,'Jon Lehuta','0123456789012345','Grayslake','Microsoft Blvd.','test2.user@example.com','2026-11-23'),
-    (9999,'Processed',201749.99,1200,'Jean Smiths','9999999999999999','Richston','Money Rd.','test3.user@example.com','2026-10-29');
+    (0001,'Shipped',179.76,0.55,'John Smith','0000','Normalville','Average St.','test1.user@example.com','2026-11-29'),
+    (5872,'Processed',24.37,2.50,'Jon Lehuta','2345','Grayslake','Microsoft Blvd.','test2.user@example.com','2026-11-23'),
+    (9999,'Processed',546.56,9.50,'Jean Smiths','9999','Richston','Money Rd.','test3.user@example.com','2026-10-29');
 
 INSERT INTO EMPLOYEE
     (EmpID, IsAdmin, FirstName, LastName, Username, Password, Email)
@@ -28,20 +28,32 @@ VALUES
     (8,3),
     (9,10),
     (10,25),
-
-INSERT INTO INVENTORY (Num, InvQty)
-SELECT parts.number, 10
-FROM parts
-WHERE NOT EXISTS (SELECT 1 FROM INVENTORY WHERE INVENTORY.Num = parts.number);
+    (11,10), (12,10), (13,10), (14,10), (15,10), (16,10), (17,10), (18,10),
+    (19,10), (20,10), (21,10), (22,10), (23,10), (24,10), (25,10), (26,10),
+    (27,10), (28,10), (30,10), (31,10), (33,10), (40,10), (41,10), (42,10),
+    (43,10), (44,10), (45,10), (46,10), (47,10), (48,10), (49,10), (50,10),
+    (51,10), (52,10), (53,10), (54,10), (55,10), (56,10), (57,10), (58,10),
+    (59,10), (60,10), (61,10), (62,10), (63,10), (64,10), (65,10), (66,10),
+    (67,10), (68,10), (69,10), (70,10), (71,10), (72,10), (73,10), (74,10),
+    (75,10), (76,10), (77,10), (78,10), (79,10), (80,10), (81,10), (82,10),
+    (83,10), (84,10), (85,10), (86,10), (87,10), (88,10), (89,10), (90,10),
+    (91,10), (92,10), (93,10), (94,10), (95,10), (96,10), (97,10), (98,10),
+    (99,10), (100,10), (101,10), (102,10), (103,10), (104,10), (105,10), (106,10),
+    (107,10), (108,10), (109,10), (110,10), (111,10), (112,10), (113,10), (114,10),
+    (115,10), (116,10), (117,10), (118,10), (119,10), (120,10), (121,10), (122,10),
+    (123,10), (124,10), (125,10), (126,10), (127,10), (128,10), (129,10), (130,10),
+    (131,10), (132,10), (133,10), (134,10), (135,10), (136,10), (137,10), (138,10),
+    (139,10), (140,10), (141,10), (142,10), (143,10), (144,10), (145,10), (146,10),
+    (147,10), (148,10), (149,10);
 
 INSERT INTO REQUESTS
-    (TrackingID, Num, OrderQty)
+    (TrackingID, Num, OrderQty, PartDescription, UnitPrice)
 VALUES
-    (0001,1,1),
-    (5872,2,1),
-    (9999,3,2),
-    (9999,4,1),
-    (9999,5,1);
+    (0001,1,1,'windshield w/ polymer',178.76),
+    (5872,2,1,'wiper blade pair',23.37),
+    (9999,3,2,'solenoid',36.58),
+    (9999,4,1,'tiresome mettle',157.46),
+    (9999,5,1,'bucket seat pair',315.94);
 
 INSERT INTO BRACKETS
     (MinWeight, MaxWeight, Charge)
