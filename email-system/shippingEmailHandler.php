@@ -3,15 +3,16 @@
 require_once __DIR__ . '/sendEmail.php';
 require_once __DIR__ . '/shippingConfirmation.php';
 
-// Marks an order as Shipped and emails the customer.
-// Returns 'shipped' if the status changed and the email went out,
-// 'email_failed' if the status changed but the email didn't send,
-// 'unchanged' if the order was already shipped or doesn't exist.
 function sendShippingConfirmationEmail(PDO $pdo, string $trackingID)
 {
     $stmt = $pdo->prepare("SELECT Name, Contact FROM ORDERS WHERE TrackingID = ?");
     $stmt->execute([$trackingID]);
     $order = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$order) {
+        error_log("Shipping confirmation: no order found for TrackingID $trackingID");
+        return 'email_failed';
+    }
 
     $sent = sendEmail(
         $order['Contact'],

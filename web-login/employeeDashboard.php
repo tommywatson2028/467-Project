@@ -29,16 +29,18 @@ if (!isset($_SESSION['EmpID'])) {
             </div>
             <div class="dashboard-card">
                 <h2>Workstation System</h2>
-                <h3>This is the workstation</h3>
+                <h3>View a list of all orders, print packing lists, and ship orders!</h3>
                 <a class="dashboard-link" href="../web-employee/workstation.php">Go</a>
             </div>
             <div class="dashboard-card">
                 <h2>Reveiving Desk</h2>
+                <h3>View a list of all products and their inventory, and update inventory</h3>
                 <a class="dashboard-link" href="../web-employee/receivingDesk.php">Go</a>
             </div>
             <?php if ($_SESSION['IsAdmin']): ?>
                 <div class="dashboard-card">
                     <h2>Admin System</h2>
+                    <h3>View and search orders, update and set shipping charges for weight brackets.</h3>
                     <a class="dashboard-link" href="../web-admin/index.php">Go</a>
                 </div>
             <?php endif; ?>

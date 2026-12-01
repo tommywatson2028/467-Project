@@ -52,8 +52,13 @@
             if ($shipped) {
                 $shippingMessage = 'Order Shipped!';
                 $shippingColor = 'green';
-                $emailSent = sendShippingConfirmationEmail($pdo, $shipID);
-                if (!$emailSent) {
+                try {
+                    $emailResult = sendShippingConfirmationEmail($pdo, $shipID);
+                } catch (Throwable $e) {
+                    error_log('Shipping confirmation email failed: ' . $e->getMessage());
+                    $emailResult = 'email_failed';
+                }
+                if ($emailResult !== 'shipped') {
                     $emailError = 'Failed to send confirmation email.';
                 }
             } elseif ($shippingMessage === '') {
@@ -157,6 +162,9 @@ Then send the customer an email that the order has shipped
         <?php if ($shippingMessage): ?>
             <div class="adm-card"><p style='color:<?= $shippingColor ?>'><?= htmlspecialchars($shippingMessage) ?></p></div>
         <?php endif; ?>
+        <?php if ($emailError): ?>
+            <p style='color:red'><?= htmlspecialchars($emailError) ?></p>
+        <?php endif; ?>
  
 <!--Step 3 Create a Packing List and a shipping button to ship the items listed -->
     <div class="adm-card">
@@ -200,9 +208,6 @@ Then send the customer an email that the order has shipped
             <input class='submit-btn' type='submit' name='step4' value='Ship Order'>
         </form>
         </div>
-        <?php if ($emailError): ?>
-        <p style='color:red'><?= htmlspecialchars($emailError) ?></p>
-        <?php endif; ?>
     <?php endif; ?>
     </body>
 </html>

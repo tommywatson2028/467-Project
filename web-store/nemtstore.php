@@ -15,6 +15,8 @@
 
     session_start();
     $trackingID = session_id();
+    $emailFailed = $_SESSION['order_confirmation_email_failed'] ?? false;
+    unset($_SESSION['order_confirmation_email_failed']);
 
 $sort = $_GET['sort'] ?? $_POST['sort'] ?? '';
 if (!in_array($sort, ['', 'price_asc', 'price_desc'], true)) {
@@ -113,6 +115,10 @@ usort($products, function ($left, $right) use ($sort) {
         <img class="side-ad ad-right" src="https://students.cs.niu.edu/~z1977897/tires.png">
     
         <h1>Catalog<hr></h1>
+
+        <?php if ($emailFailed): ?>
+            <p>Your order was placed, but its confirmation email could not be sent.</p>
+        <?php endif; ?>
 
         <img src="../shared/images/NEMT_LOGO.png" class="top-left-btn">
 
