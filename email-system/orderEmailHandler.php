@@ -5,7 +5,7 @@ require_once __DIR__ . '/orderConfirmation.php';
 
 // Sends the order confirmation email for an order that is already saved in ORDERS.
 // Returns true if the email was sent, false otherwise.
-function sendOrderConfirmationEmail(PDO $pdo, $trackingID)
+function sendOrderConfirmationEmail(PDO $pdo, string $trackingID)
 {
     $stmt = $pdo->prepare("SELECT Name, Contact, TotalPrice FROM ORDERS WHERE TrackingID = ?");
     $stmt->execute([$trackingID]);

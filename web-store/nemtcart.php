@@ -1,5 +1,6 @@
 <?php
     include '../shared/setConnectionParams.php';
+    require_once __DIR__ . '/../backend/legacyApi.php';
 
     ini_set('display_errors', 1);
     ini_set('display_startup_errors', 1);
@@ -30,53 +31,56 @@
         //UPDATE QUANTITY
         if (isset($_POST['update_id'], $_POST['new_qty']))
         {
-            $id = $_POST['update_id'];
-            $qty = intval($_POST['new_qty']);
+            $id = filter_var($_POST['update_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            $qty = filter_var($_POST['new_qty'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
 
-            $curqua = $pdo->prepare(
-                "SELECT parts.*, INVENTORY.InvQty
-                FROM parts
-                LEFT JOIN INVENTORY ON INVENTORY.Num = parts.number
-                WHERE parts.number = ?"
-            );
-            $curqua->execute([$id]);
-            $row = $curqua->fetch(PDO::FETCH_ASSOC);
-
-            $stock = (int)$row['InvQty'];
-
-            if ($qty > 0 and $qty <= $stock)
+            if ($id === false || $qty === false)
             {
-                $stmt = $pdo->prepare("
-                UPDATE CART
-                SET CartQty = ?
-                WHERE TrackingID = ? AND Num = ?
-                ");
-                $stmt->execute([$qty, $trackingID, $_POST['update_id']]);
+                $_SESSION['message'] = 'Invalid product or quantity.';
             }
-            elseif($qty == 0)
+            elseif ($qty === 0)
             {
-                //Remove item if quantity = 0
-                $stmt = $pdo->prepare("
-                DELETE FROM CART
-                WHERE TrackingID = ? AND Num = ?
-                ");
-                $stmt->execute([$trackingID, $_POST['update_id']]);
+                $stmt = $pdo->prepare("DELETE FROM CART WHERE TrackingID = ? AND Num = ?");
+                $stmt->execute([$trackingID, $id]);
             }
             else
             {
-                $stmt = $pdo->prepare("
-                UPDATE CART
-                SET CartQty = ?
-                WHERE TrackingID = ? AND Num = ?
-                ");
-                $stmt->execute([$stock, $trackingID, $_POST['update_id']]);
-                $_SESSION['message'] = "The amount you have selected is more than the quantity we have in stock. The amount in stock has been applied to your cart.";
+                try {
+                    $parts = (new LegacyApi())->getPartsByNumber([$id]);
+                    if (!isset($parts[$id])) {
+                        $_SESSION['message'] = 'This product is no longer available. Please remove it from your cart.';
+                    } else {
+                        $stmt = $pdo->prepare('SELECT InvQty FROM INVENTORY WHERE Num = ?');
+                        $stmt->execute([$id]);
+                        $stock = max(0, (int)$stmt->fetchColumn());
+                        if ($qty > $stock) {
+                            $_SESSION['message'] = 'The requested quantity exceeds the available stock.';
+                        } else {
+                            $stmt = $pdo->prepare('UPDATE CART SET CartQty = ? WHERE TrackingID = ? AND Num = ?');
+                            $stmt->execute([$qty, $trackingID, $id]);
+                        }
+                    }
+                } catch (Throwable $e) {
+                    error_log($e->getMessage());
+                    $_SESSION['message'] = 'Unable to update the cart. Please try again.';
+                }
             }
         }
 
         //Redirect to prevent resubmission
         header("Location: nemtcart.php");
         exit;
+    }
+
+    try {
+        $statement = $pdo->prepare('SELECT Num, CartQty FROM CART WHERE TrackingID = ?');
+        $statement->execute([$trackingID]);
+        $cartItems = $statement->fetchAll(PDO::FETCH_ASSOC);
+        $parts = (new LegacyApi())->getPartsByNumber(array_column($cartItems, 'Num'));
+    } catch (Throwable $e) {
+        error_log($e->getMessage());
+        http_response_code(503);
+        exit('Unable to load the cart. Please try again.');
     }
 ?>
 
@@ -121,34 +125,28 @@
             </tr>
 
             <?php
-                $statement = $pdo->prepare("
-                    SELECT s.number, s.description, s.price, c.CartQty
-                    FROM CART c
-                    JOIN parts s
-                    ON c.Num = s.number
-                    WHERE c.TrackingID = ?
-                ");
-
-                $statement->execute([$trackingID]);
-
-                if ($statement->rowCount() === 0) {
+                if (!$cartItems) {
                     echo "<tr><td colspan='4'>Shopping cart is empty</td></tr>";
                 }
 
-                while ($row = $statement->fetch())
+                foreach ($cartItems as $row)
                 {
+                    $number = (int)$row['Num'];
+                    $description = htmlspecialchars($parts[$number]['description'] ?? 'Product unavailable', ENT_QUOTES, 'UTF-8');
+                    $price = isset($parts[$number]) ? '$' . htmlspecialchars((string)$parts[$number]['price'], ENT_QUOTES, 'UTF-8') : 'Not available';
+                    $quantity = (int)$row['CartQty'];
                     echo "<tr>
-                    <td>{$row['description']}</td>
-                    <td>\${$row['price']}</td>
+                    <td>{$description}</td>
+                    <td>{$price}</td>
 
                     <td> <form method='POST' style='margin:0; display:flex; justify-content:center; gap:5px;'>
-                    <input type='hidden' name='update_id' value='{$row['number']}'>
-                    <input type='number' name='new_qty' value='{$row['CartQty']}' min='0' style='width:60px; text-align:center;'>
+                    <input type='hidden' name='update_id' value='{$number}'>
+                    <input type='number' name='new_qty' value='{$quantity}' min='0' style='width:60px; text-align:center;'>
                     <button type='submit' class='button2'>Update</button>
                     </form> </td>
 
                     <td> <form method='POST' style='margin:0;'>
-                    <input type='hidden' name='remove_id' value='{$row['number']}'>
+                    <input type='hidden' name='remove_id' value='{$number}'>
                     <button type='submit' class='button1'>X</button>
                     </form> </td>
                     </tr>";

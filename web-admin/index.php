@@ -36,7 +36,7 @@ $status = $_GET['status'] ?? '';
     <a href='../web-login/employeeDashboard.php' class="nav-link">↩ Back</a>
     <a href='index.php' class="nav-link active">Orders</a>
     <a href='shipping.php' class="nav-link">Shipping Charges</a>
-    <form class="nav-logout" action="../backend/logout.php" method="POST">
+    <form class="nav-logout" action="../backend/login-svc/logout.php" method="POST">
       <button type="submit">Log Out</button>
     </form>
   </nav>

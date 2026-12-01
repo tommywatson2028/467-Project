@@ -1,5 +1,6 @@
 <?php
     include '../shared/setConnectionParams.php';
+    require_once __DIR__ . '/../backend/legacyApi.php';
 
     ini_set('display_errors', 1);
     ini_set('display_startup_errors', 1);
@@ -15,14 +16,10 @@
     session_start();
     $trackingID = session_id();
 
-    $sortOptions = [
-    ''           => 'number ASC',
-    'price_asc'  => 'price ASC',
-    'price_desc' => 'price DESC'
-];
-
 $sort = $_GET['sort'] ?? $_POST['sort'] ?? '';
-$orderBy = $sortOptions[$sort] ?? $sortOptions[''];
+if (!in_array($sort, ['', 'price_asc', 'price_desc'], true)) {
+    $sort = '';
+}
 
 $minPrice = trim((string)($_GET['min_price'] ?? $_POST['min_price'] ?? ''));
 $maxPrice = trim((string)($_GET['max_price'] ?? $_POST['max_price'] ?? ''));
@@ -38,91 +35,63 @@ if ($maxPrice !== '' && !is_numeric($maxPrice)) {
 $hideOutOfStock =
     ($_GET['hide_out_of_stock'] ?? $_POST['hide_out_of_stock'] ?? '') === '1';
 
-$where = [];
-$params = [];
-
-if ($minPrice !== '') {
-    $where[] = 'parts.price >= ?';
-    $params[] = (float)$minPrice;
-}
-if ($maxPrice !== '') {
-    $where[] = 'parts.price <= ?';
-    $params[] = (float)$maxPrice;
-}
-if ($hideOutOfStock) {
-    $where[] = 'COALESCE(INVENTORY.InvQty, 0) > 0';
-}
-
-$sql = 'SELECT parts.* FROM parts
-        LEFT JOIN INVENTORY ON INVENTORY.Num = parts.number';
-
-if ($where) {
-    $sql .= ' WHERE ' . implode(' AND ', $where);
-}
-
-$stmt = $pdo->prepare($sql . ' ORDER BY ' . $orderBy);
-$stmt->execute($params);
-$products = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-    if(isset($_POST['qty']))
-    {
-        $qty = $_POST['qty'];
+try {
+    $catalog = [];
+    foreach ((new LegacyApi())->getAllParts() as $part) {
+        $catalog[$part['number']] = $part;
     }
-    else
-    {
-        $qty = 1;
+    $inventory = [];
+    foreach ($pdo->query('SELECT Num, InvQty FROM INVENTORY')->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        $inventory[$row['Num']] = (int)$row['InvQty'];
     }
+} catch (Throwable $e) {
+    error_log($e->getMessage());
+    http_response_code(503);
+    exit('Unable to load catalog. Please try again.');
+}
+
+$products = array_values(array_filter($catalog, function ($part) use ($minPrice, $maxPrice, $hideOutOfStock, $inventory) {
+    return ($minPrice === '' || (float)$part['price'] >= (float)$minPrice)
+        && ($maxPrice === '' || (float)$part['price'] <= (float)$maxPrice)
+        && (!$hideOutOfStock || ($inventory[$part['number']] ?? 0) > 0);
+}));
+usort($products, function ($left, $right) use ($sort) {
+    $priceOrder = (float)$left['price'] <=> (float)$right['price'];
+    if ($sort === 'price_desc') {
+        $priceOrder = -$priceOrder;
+    }
+    return ($sort !== '' ? $priceOrder : 0) ?: ((int)$left['number'] <=> (int)$right['number']);
+});
 
     if(isset($_POST['addtocart']))
     {
-        $partNum=$_POST['part_num'];
+        $partNum = filter_var($_POST['part_num'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $qty = filter_var($_POST['qty'] ?? 1, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $stockQty = $inventory[$partNum] ?? 0;
 
-        // Get current inventory quantity for this item
-        $invStmt = $pdo->prepare(
-            "SELECT parts.*, INVENTORY.InvQty
-            FROM parts
-            LEFT JOIN INVENTORY ON INVENTORY.Num = parts.number
-            WHERE parts.number = ?"
-        );
-        $invStmt->execute([$partNum]);
-        $invRow = $invStmt->fetch();
-        
-        // Store inventory quantity for comparison
-        $stockQty = (int)$invRow['InvQty'];
-
-        // Check if item is already in the user's cart
-        $statement = $pdo->prepare("SELECT CartQty FROM CART WHERE TrackingID = ? AND Num = ?");
-        $statement->execute([$trackingID, $partNum]);
-        $row = $statement->fetch();
-
-        if($row)
+        if ($partNum === false || $qty === false || !isset($catalog[$partNum]))
         {
-            // Calculate new quantity if one more item is added
-            $currentQty = (int)$row['CartQty'];
-            $newQty = $currentQty + $qty;
+            echo '<p>Invalid product or quantity.</p>';
+        }
+        else
+        {
+            $statement = $pdo->prepare("SELECT CartQty FROM CART WHERE TrackingID = ? AND Num = ?");
+            $statement->execute([$trackingID, $partNum]);
+            $row = $statement->fetch();
 
-            // Prevent adding more items than what is available in stock
+            $newQty = ($row ? (int)$row['CartQty'] : 0) + $qty;
+
             if ($newQty > $stockQty)
             {
                 echo "<p> Unable to add more than what is in stock. There are currently $stockQty available. </p>";
             }
-            else
+            elseif ($row)
             {
-            // Update cart with checked quantity
                 $stmt = $pdo->prepare("UPDATE CART SET CartQty = ? WHERE TrackingID = ? AND Num = ?");
                 $stmt->execute([$newQty, $trackingID, $partNum]);
             }
-        }
-        else
-        {
-            // Prevent adding item if it is out of stock
-            if ($stockQty < 1)
-            {
-                echo "<p>This item is out of stock.</p>";
-            }
             else
             {
-                // Insert new item into cart with quantity of 1
                 $stmt = $pdo->prepare("INSERT INTO CART (TrackingID, Num, CartQty) VALUES (?, ?, ?)");
                 $stmt->execute([$trackingID, $partNum, $qty]);
             }
@@ -190,18 +159,22 @@ $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
                             echo "</tr><tr>";
                         }
 
+                        $productNumber = (int)$product['number'];
+                        $description = htmlspecialchars($product['description'], ENT_QUOTES, 'UTF-8');
+                        $pictureURL = htmlspecialchars($product['pictureURL'] ?? '', ENT_QUOTES, 'UTF-8');
+                        $price = htmlspecialchars((string)$product['price'], ENT_QUOTES, 'UTF-8');
                         echo "
                         <td width='20%'>
                             <br>
-                            <a href='nemtproduct.php?id={$product['number']}'>
-                                <img src='{$product['pictureURL']}' width='180' height='auto'/>
+                            <a href='nemtproduct.php?id={$productNumber}'>
+                                <img src='{$pictureURL}' width='180' height='auto'/>
                             </a>
 
-                            <p>{$product['description']}</p>
-                            <p>\${$product['price']}</p>
+                            <p>{$description}</p>
+                            <p>\${$price}</p>
                             <form method='post'>
                                 <button class='button button1' type='submit' name='addtocart'>ADD TO CART</button>
-                                <input type='hidden' name='part_num' value='{$product['number']}'>
+                                <input type='hidden' name='part_num' value='{$productNumber}'>
                                 <input type='hidden' name='sort' value='{$sort}'>
                             </form>
                             

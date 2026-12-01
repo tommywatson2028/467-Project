@@ -1,35 +1,50 @@
 <?php
     include '../shared/setConnectionParams.php';
+    require_once __DIR__ . '/../email-system/orderEmailHandler.php';
+    require_once __DIR__ . '/../backend/legacyApi.php';
 
-    ini_set('display_errors', 1);
-    ini_set('display_startup_errors', 1);
+    ini_set('display_errors', 0);
+    ini_set('display_startup_errors', 0);
     error_reporting(E_ALL);
 
     try {
-        $pdo = new PDO($dsn, $username, $password);
+        $pdo = new PDO($dsn, $username, $password, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     }
     catch (PDOException $e) {
-        echo 'Connection to database failed: ' . $e->getMessage();
+        error_log($e->getMessage());
+        http_response_code(503);
+        exit('Unable to load checkout. Please try again.');
     }
 
     session_start();
     $trackingID = session_id();
 
-    ini_set('display_errors', 1);
-    error_reporting(E_ALL);
-
     $TotalPrice = 0.00;
 
-    $sqlPrepared = $pdo->prepare("
-        SELECT parts.number, parts.price, CART.CartQty, parts.weight
-        FROM CART 
-        JOIN parts 
-        ON CART.Num = parts.number
-        WHERE CART.TrackingID = ? 
-    "); // TrackingID = SessionID
-
-    $sqlPrepared->execute([$trackingID]);
-    $cartItems = $sqlPrepared->fetchAll(PDO::FETCH_ASSOC);
+    try {
+        $sqlPrepared = $pdo->prepare('SELECT Num, CartQty FROM CART WHERE TrackingID = ?');
+        $sqlPrepared->execute([$trackingID]);
+        $cartRows = $sqlPrepared->fetchAll(PDO::FETCH_ASSOC);
+        $parts = (new LegacyApi())->getPartsByNumber(array_column($cartRows, 'Num'));
+        $cartItems = [];
+        $unavailableItems = false;
+        foreach ($cartRows as $row) {
+            $part = $parts[$row['Num']] ?? null;
+            if (!$part || (int)$row['CartQty'] <= 0) {
+                $unavailableItems = true;
+                continue;
+            }
+            $part['CartQty'] = $row['CartQty'];
+            $cartItems[] = $part;
+        }
+        if ($unavailableItems) {
+            $cartItems = [];
+        }
+    } catch (Throwable $e) {
+        error_log($e->getMessage());
+        http_response_code(503);
+        exit('Unable to load checkout. Please try again.');
+    }
 
     $sqlBrackets = $pdo->prepare("
         SELECT * FROM BRACKETS 
@@ -59,7 +74,7 @@
         $TotalPrice += $lineTotal;
     }
 
-    foreach($brackets as $bracket)
+    foreach($cartItems ? $brackets : [] as $bracket)
     {
         if ($WeightTotal >= $bracket['MinWeight'] && 
             $WeightTotal < $bracket['MaxWeight'])
@@ -75,7 +90,7 @@
     $TotalPrice += $ShipHand;
 
     $FormatTotal = number_format($TotalPrice, 2, '.', '');
-    $errorMessage = "";
+    $errorMessage = $unavailableItems ? 'Your cart contains an unavailable item. Please update your cart.' : '';
 
     if ($_SERVER["REQUEST_METHOD"] === "POST")
     {
@@ -86,11 +101,20 @@
         $ShipAdd    = $_POST["Ship_Add"] ?? "";
         $BillAdd    = $_POST["Bill_Add"] ?? "";
 
-        if (!preg_match('/^\d{16}$/', $CreditCard))
+        if (!$cartRows || $unavailableItems)
         {
-            $errorMessage = "Credit Card must be exactly 16 digits.";
+            $errorMessage = 'Your cart is empty or contains an unavailable item. Please update your cart.';
         }
-        elseif (!empty($ShipAdd) &&
+        elseif (!is_string($CreditCard) || !in_array($CreditCard, ['4111111111111111', '4000000000000002'], true))
+        {
+            $errorMessage = 'Use a documented fictional test card.';
+        }
+        elseif (!is_string($CreditCardExp) || !preg_match('/^20[0-9]{2}-(0[1-9]|1[0-2])$/D', $CreditCardExp))
+        {
+            $errorMessage = 'Enter the card expiration date as YYYY-MM.';
+        }
+        elseif (is_string($ShipAdd) && is_string($BillAdd) && is_string($EmailAdd) && is_string($UserName) &&
+                !empty($ShipAdd) &&
                 !empty($BillAdd) &&
                 !empty($EmailAdd) &&
                 !empty($UserName) &&
@@ -99,78 +123,106 @@
                 strlen($UserName) <= 50 &&
                 strlen($BillAdd) <= 50)
         {
-            // Insert the order
-            $sqlInsert = $pdo->prepare("
-                INSERT INTO ORDERS (TrackingID, Status, TotalPrice, TotalWeight, Name, CCNumber, City, Street, Contact, OrderDate)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ");
-            date_default_timezone_set('America/Chicago');
-            $now = new DateTime();
-            $formatedNow = $now->format('Y-m-d');
+            try {
+                $authorization = (new LegacyApi())->authorizeCreditCard($FormatTotal, $CreditCard, $CreditCardExp);
+                if (($authorization['authorized'] ?? null) === false) {
+                    $errorMessage = 'Payment authorization was declined.';
+                } elseif (($authorization['authorized'] ?? null) !== true
+                    || !is_string($authorization['authorization_number'] ?? null)
+                    || $authorization['authorization_number'] === '') {
+                    throw new RuntimeException('Unexpected authorization response.');
+                }
+            } catch (Throwable $e) {
+                error_log('Payment authorization request failed.');
+                $errorMessage = 'Payment authorization is unavailable. Please try again.';
+            }
 
-            $sqlInsert->execute([
-                $trackingID,
-                $DefaultStatus,
-                $TotalPrice,
-                $WeightTotal,
-                $UserName,
-                $CreditCard,
-                $BillAdd,
-                $ShipAdd, 
-                $EmailAdd,
-                $formatedNow
-            ]);
-            
-            foreach($cartItems as $item)
-            {
-                $sqlRequests = $pdo->prepare("
-                    INSERT INTO REQUESTS (TrackingID, Num, OrderQty)
-                    VALUES (?, ?, ?)
+            if ($errorMessage === '') {
+            try {
+                $pdo->beginTransaction();
+                // Insert the order
+                $sqlInsert = $pdo->prepare("
+                    INSERT INTO ORDERS (TrackingID, Status, TotalPrice, TotalWeight, Name, CCNumber, City, Street, Contact, OrderDate)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ");
+                date_default_timezone_set('America/Chicago');
+                $now = new DateTime();
+                $formatedNow = $now->format('Y-m-d');
+
+                $sqlInsert->execute([
+                    $trackingID,
+                    $DefaultStatus,
+                    $TotalPrice,
+                    $WeightTotal,
+                    $UserName,
+                    substr($CreditCard, -4),
+                    $BillAdd,
+                    $ShipAdd,
+                    $EmailAdd,
+                    $formatedNow
+                ]);
+
+                foreach($cartItems as $item)
+                {
+                    $sqlRequests = $pdo->prepare("
+                    INSERT INTO REQUESTS (TrackingID, Num, OrderQty, PartDescription, UnitPrice)
+                    VALUES (?, ?, ?, ?, ?)
+                    ");
+
+                    $Qty = (int)$item['CartQty'];
+                    $partNumber = (int)$item['number'];
+
+                    $sqlRequests->execute([
+                        $trackingID,
+                        $partNumber,
+                        $Qty,
+                        $item['description'],
+                        $item['price']
+                    ]);
+                }
+
+                $reserveStmt = $pdo->prepare('UPDATE INVENTORY SET InvQty = InvQty - ? WHERE Num = ? AND InvQty >= ?');
+                foreach ($cartItems as $item)
+                {
+                    $qty = (int)$item['CartQty'];
+                    $reserveStmt->execute([$qty, (int)$item['number'], $qty]);
+                    if ($reserveStmt->rowCount() !== 1) {
+                        $errorMessage = 'Some items no longer have enough stock. Please update your cart.';
+                        throw new RuntimeException('Inventory reservation failed.');
+                    }
+                }
+
+                $deleteCart = $pdo->prepare("
+                    DELETE FROM CART WHERE TrackingID = ?
                 ");
 
-                $Qty = (int)$item['CartQty'];
-                $partNumber = (int)$item['number'];
-
-                $sqlRequests->execute([
-                    $trackingID,
-                    $partNumber,
-                    $Qty
-                ]);
+                $deleteCart->execute([$trackingID]);
+                $pdo->commit();
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                error_log($e->getMessage());
+                if ($errorMessage === '') {
+                    $errorMessage = 'Unable to place your order. Please try again.';
+                }
             }
 
-            //remove from inventory
-            $subtractStmt = $pdo->prepare("
-                SELECT INVENTORY.Num, CART.CartQty, INVENTORY.InvQty
-                FROM CART 
-                JOIN INVENTORY 
-                ON CART.Num = INVENTORY.Num
-                WHERE CART.TrackingID = ?
-            "); 
+            if ($errorMessage === '') {
+                session_regenerate_id(true);
+                //echo $trackingID;
 
-            $subtractStmt->execute([$trackingID]);
-            $removeItems = $subtractStmt->fetchAll(PDO::FETCH_ASSOC);
+                //send order confirmation email to customer
+                $emailSent = sendOrderConfirmationEmail($pdo, $trackingID);
+                if(!$emailSent) {
+                    $errorMessage = "failed to send confirmation email.";
+                }
 
-            foreach($removeItems as $rItem)
-            {
-                $newQty = $rItem['InvQty'] - $rItem['CartQty'];
-                $ID = $rItem['Num'];
-                
-                $remove = $pdo->prepare("UPDATE INVENTORY SET InvQty = ? WHERE Num = ?");
-                $remove->execute([$newQty, $ID]);
+                // Redirect ONLY after successful insert
+                header("Location: nemtstore.php?success=1");
+                exit;
             }
-
-            $deleteCart = $pdo->prepare("
-                DELETE FROM CART WHERE TrackingID = ?
-            ");
-
-            $deleteCart->execute([$trackingID]);
-
-            session_regenerate_id(true);
-            //echo $trackingID;
-
-            // Redirect ONLY after successful insert
-            header("Location: nemtstore.php?success=1");
-            exit;
+            }
         }
         else {
             $errorMessage = "Please complete all fields. Each field must be 50 characters or less.";
@@ -438,19 +490,18 @@
             </div>
         </div>
 
-        <?php if ($TotalPrice > 0): ?>
-
         <?php if (!empty($errorMessage)): ?>
         <p style="color:red; font-size:20px; text-align:center;">
             <?= $errorMessage ?>
         </p>
-
         <?php endif; ?>
+        <?php if ($TotalPrice > 0 && !$unavailableItems): ?>
         <form method="POST" class="track-form">
             <input type="text" placeholder="Name" name="User_Name" required>
             <input type="text" placeholder="Email" name="Email_Add" required>
-            <input type="text" placeholder="Credit Card Number" name="Credit_Card" required>
-            <input type="text" placeholder="Credit Card Expiration" name="Credit_Card_Exp" required>
+            <input type="text" placeholder="Fictional test card number" name="Credit_Card" inputmode="numeric" maxlength="16" required>
+            <label for="credit-card-expiration" style="color:white;">Card expiration</label>
+            <input type="month" id="credit-card-expiration" name="Credit_Card_Exp" required>
             <input type="text" placeholder="Street" name="Ship_Add" required>
             <input type="text" placeholder="City" name="Bill_Add" required>
             <button class='button button1' type="submit">Place Order</button>
@@ -458,7 +509,7 @@
 
         <h3><br></h3>
 
-        <?php else: ?>
+        <?php elseif (!$unavailableItems): ?>
         <p style="color:red; font-size:24px; text-align:center;">
             Your cart is empty — add items before checking out.
         </p>

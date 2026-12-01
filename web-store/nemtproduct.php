@@ -1,5 +1,6 @@
 <?php
     include '../shared/setConnectionParams.php';
+    require_once __DIR__ . '/../backend/legacyApi.php';
 
     ini_set('display_errors', 1);
     ini_set('display_startup_errors', 1);
@@ -20,20 +21,29 @@
         die("No product selected.");
     }
 
-    $id = $_GET['id'];
+    $id = filter_var($_GET['id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($id === false) {
+        http_response_code(404);
+        exit('Product not found.');
+    }
 
-    //get product
-    $stmt = $pdo->prepare(
-        "SELECT parts.*, INVENTORY.InvQty
-        FROM parts
-        LEFT JOIN INVENTORY ON INVENTORY.Num = parts.number
-        WHERE parts.number = ?"
-    );
-    $stmt->execute([$id]);
-    $product = $stmt->fetch();
+    try {
+        $parts = (new LegacyApi())->getPartsByNumber([$id]);
+        $product = $parts[$id] ?? null;
+        if ($product) {
+            $stmt = $pdo->prepare('SELECT InvQty FROM INVENTORY WHERE Num = ?');
+            $stmt->execute([$id]);
+            $product['InvQty'] = (int)($stmt->fetchColumn() ?: 0);
+        }
+    } catch (Throwable $e) {
+        error_log($e->getMessage());
+        http_response_code(503);
+        exit('Unable to load product. Please try again.');
+    }
 
     //check if product exists
     if (!$product) {
+        http_response_code(404);
         die("Product not found.");
     }
 ?>

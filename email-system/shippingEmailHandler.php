@@ -7,15 +7,8 @@ require_once __DIR__ . '/shippingConfirmation.php';
 // Returns 'shipped' if the status changed and the email went out,
 // 'email_failed' if the status changed but the email didn't send,
 // 'unchanged' if the order was already shipped or doesn't exist.
-function markOrderShipped(PDO $pdo, $trackingID)
+function sendShippingConfirmationEmail(PDO $pdo, string $trackingID)
 {
-    $update = $pdo->prepare("UPDATE ORDERS SET Status = 'Shipped' WHERE TrackingID = ? AND Status <> 'Shipped'");
-    $update->execute([$trackingID]);
-
-    if ($update->rowCount() === 0) {
-        return 'unchanged';   // prevents duplicate emails on a double click
-    }
-
     $stmt = $pdo->prepare("SELECT Name, Contact FROM ORDERS WHERE TrackingID = ?");
     $stmt->execute([$trackingID]);
     $order = $stmt->fetch(PDO::FETCH_ASSOC);

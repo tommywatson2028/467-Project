@@ -21,7 +21,13 @@ catch (PDOException $e) {
 }
 
 $id = $_GET['id'] ?? '';
-$order = is_string($id) ? get_order($id, $pdo) : null;
+try {
+  $order = is_string($id) ? get_order($id, $pdo) : null;
+} catch (Throwable $e) {
+  error_log($e->getMessage());
+  http_response_code(503);
+  exit('Unable to load order details. Please try again.');
+}
 ?>
 <!DOCTYPE html>
 <html>
@@ -35,7 +41,7 @@ $order = is_string($id) ? get_order($id, $pdo) : null;
     <a href='index.php' class="nav-link">↩ Back</a>
     <a href='index.php' class="nav-link active">Orders</a>
     <a href='shipping.php' class="nav-link">Shipping Charges</a>
-    <form class="nav-logout" action="../backend/logout.php" method="POST">
+    <form class="nav-logout" action="../backend/login-svc/logout.php" method="POST">
       <button type="submit">Log Out</button>
     </form>
 </nav>

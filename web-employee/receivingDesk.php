@@ -24,41 +24,35 @@
     }
 
     $errors = [];
-    $newPartErrors = [];
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['step2']) || isset($_POST['create_part']))) {
-        $isNewPart = isset($_POST['create_part']);
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['step2'])) {
         $token = $_POST['csrf_token'] ?? '';
         if (!is_string($token) || !hash_equals($_SESSION['receiving_csrf'], $token)) {
             $requestErrors = ['Invalid request. Please try again.'];
         } else {
             try {
-                if ($isNewPart) {
-                    $result = create_inventory_part($pdo, $_POST);
-                    $requestErrors = $result['errors'];
-                    $part = $result['part'] ?? null;
-                } else {
-                    $part = $_POST['part'] ?? null;
-                    $requestErrors = add_inventory($pdo, $part, $_POST['qty'] ?? null);
-                }
+                $part = $_POST['part'] ?? null;
+                $requestErrors = add_inventory($pdo, $part, $_POST['qty'] ?? null);
                 if (!$requestErrors) {
                     header('Location: receivingDesk.php?updated=1&part=' . urlencode((string)$part));
                     exit();
                 }
-            } catch (PDOException $e) {
+            } catch (Throwable $e) {
                 error_log($e->getMessage());
                 $requestErrors = ['Unable to update inventory. Please try again.'];
             }
         }
-        if ($isNewPart) {
-            $newPartErrors = $requestErrors;
-        } else {
-            $errors = $requestErrors;
-        }
+        $errors = $requestErrors;
     }
 
     $part = $_GET['part'] ?? null;
-    $updatedQTY = isset($_GET['updated']) && is_string($part) ? get_inventory_part($pdo, $part) : false;
-    $answer1 = get_inventory($pdo);
+    try {
+        $updatedQTY = isset($_GET['updated']) && is_string($part) ? get_inventory_part($pdo, $part) : false;
+        $answer1 = get_inventory($pdo);
+    } catch (Throwable $e) {
+        error_log($e->getMessage());
+        http_response_code(503);
+        exit('Unable to load inventory. Please try again.');
+    }
 ?>
 
 <!-- NEMT AUTO
@@ -81,7 +75,7 @@ Allow Employees to add InvQty to parts using the Part #'s
         <nav class="nav-bar" aria-label="Main navigation">
             <a href='../web-login/employeeDashboard.php' class="nav-link">↩ Back</a>
             <a href='receivingDesk.php' class="nav-link active">Receiving Desk</a>
-            <form class="nav-logout" action="../backend/logout.php" method="POST">
+            <form class="nav-logout" action="../backend/login-svc/logout.php" method="POST">
             <button type="submit">Log Out</button>
             </form>
         </nav>
@@ -149,22 +143,6 @@ Allow Employees to add InvQty to parts using the Part #'s
         </form>
         <?php foreach ($errors as $error): ?>
             <p style='color:red'><?= htmlspecialchars($error) ?></p>
-        <?php endforeach; ?>
-        </div>
-
-        <div class="adm-card">
-        <h2 class="table-title">Add New Part</h2>
-        <form class='card-fields' method='POST'>
-            <input type='hidden' name='csrf_token' value='<?= h($_SESSION['receiving_csrf']) ?>'>
-            <label>Description:<input class="input-field2" name='description' maxlength='50' required value='<?= h(is_string($_POST['description'] ?? null) ? $_POST['description'] : '') ?>'></label>
-            <label>Price:<input class="input-field2" type='number' name='price' min='0' max='999999.99' step='0.01' required value='<?= h(is_string($_POST['price'] ?? null) ? $_POST['price'] : '') ?>'></label>
-            <label>Weight (lb):<input class="input-field2" type='number' name='weight' min='0' max='99.99' step='0.01' required value='<?= h(is_string($_POST['weight'] ?? null) ? $_POST['weight'] : '') ?>'></label>
-            <label>Initial Qty:<input class="input-field2" type='number' name='initial_qty' min='0' max='9999' required value='<?= h(is_string($_POST['initial_qty'] ?? null) ? $_POST['initial_qty'] : '0') ?>'></label>
-            <label>Picture URL (optional):<input class="input-field2" type='url' name='picture_url' maxlength='50' value='<?= h(is_string($_POST['picture_url'] ?? null) ? $_POST['picture_url'] : '') ?>'></label>
-            <input class='submit-btn' type='submit' name='create_part' value='Add Part'>
-        </form>
-        <?php foreach ($newPartErrors as $error): ?>
-            <p style='color:red'><?= h($error) ?></p>
         <?php endforeach; ?>
         </div>
     </body>
