@@ -7,6 +7,7 @@
     }
 
     include '../shared/setConnectionParams.php';
+    require_once __DIR__ . '/../shared/helpers.php';
     require_once __DIR__ . '/../email-system/shippingEmailHandler.php';
     require_once __DIR__ . '/../backend/partCatalog.php';
 
@@ -80,7 +81,7 @@
         }
         else
         {
-            $checkStmt = $pdo->prepare("SELECT ORDERS.TrackingID, ORDERS.Name, ORDERS.Street, ORDERS.City, REQUESTS.Num, REQUESTS.OrderQty, REQUESTS.PartDescription FROM ORDERS
+            $checkStmt = $pdo->prepare("SELECT ORDERS.TrackingID, ORDERS.Name, ORDERS.Street, ORDERS.City, ORDERS.TotalPrice, ORDERS.CCNumber, REQUESTS.Num, REQUESTS.OrderQty, REQUESTS.PartDescription FROM ORDERS
             JOIN REQUESTS ON ORDERS.TrackingID = REQUESTS.TrackingID
             WHERE ORDERS.TrackingID = ?");
             $checkStmt->execute([$trackingID]);
@@ -190,8 +191,10 @@ Then send the customer an email that the order has shipped
         <h3 class="form-desc">Order #: <?= htmlspecialchars($first['TrackingID']) ?><br/>
         Name: <?= htmlspecialchars($first['Name']) ?><br/>
         Street: <?= htmlspecialchars($first['Street']) ?><br/>
-        City: <?= htmlspecialchars($first['City']) ?></h3>
-
+        City: <?= htmlspecialchars($first['City']) ?><br/>
+        Total: $<?= htmlspecialchars($first['TotalPrice']) ?><br/>
+        CC #: <?= htmlspecialchars($first['CCNumber']) ?></h3>
+       
         <table class="data-table">
             <tr><th>Part #</th><th>Description</th><th>Qty</th></tr>
             <?php foreach ($items as $item): ?>
