@@ -113,6 +113,10 @@
         {
             $errorMessage = 'Enter the card expiration date as YYYY-MM.';
         }
+        elseif (!is_string($EmailAdd) || !filter_var($EmailAdd, FILTER_VALIDATE_EMAIL))
+        {
+            $errorMessage = 'Enter a valid email address.';
+        }
         elseif (is_string($ShipAdd) && is_string($BillAdd) && is_string($EmailAdd) && is_string($UserName) &&
                 !empty($ShipAdd) &&
                 !empty($BillAdd) &&
@@ -212,11 +216,13 @@
                 session_regenerate_id(true);
                 //echo $trackingID;
 
-                //send order confirmation email to customer
-                $emailSent = sendOrderConfirmationEmail($pdo, $trackingID);
-                if(!$emailSent) {
-                    $errorMessage = "failed to send confirmation email.";
+                try {
+                    $emailSent = sendOrderConfirmationEmail($pdo, $trackingID);
+                } catch (Throwable $e) {
+                    error_log('Order confirmation email failed: ' . $e->getMessage());
+                    $emailSent = false;
                 }
+                $_SESSION['order_confirmation_email_failed'] = !$emailSent;
 
                 // Redirect ONLY after successful insert
                 header("Location: nemtstore.php?success=1");
@@ -498,10 +504,10 @@
         <?php if ($TotalPrice > 0 && !$unavailableItems): ?>
         <form method="POST" class="track-form">
             <input type="text" placeholder="Name" name="User_Name" required>
-            <input type="text" placeholder="Email" name="Email_Add" required>
-            <input type="text" placeholder="Fictional test card number" name="Credit_Card" inputmode="numeric" maxlength="16" required>
+            <input type="email" placeholder="Email" name="Email_Add" required>
+            <input type="text" placeholder="Card number" name="Credit_Card" inputmode="numeric" maxlength="16" required>
             <label for="credit-card-expiration" style="color:white;">Card expiration</label>
-            <input type="month" id="credit-card-expiration" name="Credit_Card_Exp" required>
+            <input type="text" id="credit-card-expiration" name="Credit_Card_Exp" required>
             <input type="text" placeholder="Street" name="Ship_Add" required>
             <input type="text" placeholder="City" name="Bill_Add" required>
             <button class='button button1' type="submit">Place Order</button>
