@@ -506,8 +506,7 @@
             <input type="text" placeholder="Name" name="User_Name" required>
             <input type="email" placeholder="Email" name="Email_Add" required>
             <input type="text" placeholder="Card number" name="Credit_Card" inputmode="numeric" maxlength="16" required>
-            <label for="credit-card-expiration" style="color:white;">Card expiration</label>
-            <input type="text" id="credit-card-expiration" name="Credit_Card_Exp" required>
+            <input type="text" placeholder="Credit card expiration" id="credit-card-expiration" name="Credit_Card_Exp" required>
             <input type="text" placeholder="Street" name="Ship_Add" required>
             <input type="text" placeholder="City" name="Bill_Add" required>
             <button class='button button1' type="submit">Place Order</button>
