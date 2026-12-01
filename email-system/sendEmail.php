@@ -4,7 +4,7 @@ function sendEmail($recipient, $subject, $message)
 {
     static $cfg = null;
     if ($cfg === null) {
-        $cfg = require __DIR__ . '/emailConfig.php';
+        $cfg = require __DIR__ . '/../../emailConfig.php';
     }
 
     if (empty($cfg['api_key']) || empty($cfg['from'])) {
