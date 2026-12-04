@@ -21,10 +21,55 @@
     catch (PDOException $e) {
         echo 'Connection to database failed: ' . $e->getMessage();
     }
+# Sorting table Function
+    function getOrders(PDO $pdo, string $sort, string $status, string $minPrice, string $maxPrice): array
+    {
+        $sortOptions = [
+        ''           => 'TrackingID ASC',
+        'price_asc'  => 'TotalPrice ASC, TrackingID ASC',
+        'price_desc' => 'TotalPrice DESC, TrackingID ASC',
+        'name_asc'   => 'Name ASC, TrackingID ASC',
+        'name_desc'  => 'Name DESC, TrackingID ASC',
+        ];
+            $orderBy = $sortOptions[$sort] ?? $sortOptions[''];
 
-    $step2 = "SELECT TrackingID, Status, TotalPrice, TotalWeight, Name FROM ORDERS;";
-    $result2 = $pdo->query($step2);
-    $answer2 = $result2->fetchAll(PDO::FETCH_ASSOC);
+        $where  = [];
+        $params = [];
+        
+        if (in_array($status, ['Shipped', 'Processed'], true)) {
+        $where[]  = 'Status = ?';
+        $params[] = $status;
+        }
+        
+        if (is_numeric($minPrice)) {
+        $where[]  = 'TotalPrice >= ?';
+        $params[] = $minPrice;
+        }
+        
+        if (is_numeric($maxPrice)) {
+        $where[]  = 'TotalPrice <= ?';
+        $params[] = $maxPrice;
+        } 
+
+        $sql = 'SELECT TrackingID, Status, TotalPrice, TotalWeight, Name FROM ORDERS';
+        if ($where) {
+        $sql .= ' WHERE ' . implode(' AND ', $where);
+        }
+        $sql .= " ORDER BY $orderBy";
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        }
+# Print table when no sorting is specified
+        $sort     = (string)($_GET['sort'] ?? '');
+        $status   = (string)($_GET['status'] ?? '');
+        $minPrice = trim((string)($_GET['min_price'] ?? ''));
+        $maxPrice = trim((string)($_GET['max_price'] ?? ''));
+
+        $answer2 = getOrders($pdo, $sort, $status, $minPrice, $maxPrice);
+
+    }
 
     $shippingMessage = '';
     $shippingColor = 'red';
@@ -140,25 +185,64 @@ Then send the customer an email that the order has shipped
             <h1 class="title">Orders</h1>
         </div>
 
+# Print sorted table        
         <div class="adm-card">
         <h2 class="table-title">Orders</h2>
+    # Sorted Tables Form
+    <form method="get">
+        <label>Sort by
+            <select name="sort">
+                <?php foreach ([
+                    ''           => 'Tracking ID',
+                    'price_asc'  => 'Price: Low to High',
+                    'price_desc' => 'Price: High to Low',
+                    'name_asc'   => 'Name: A to Z',
+                    'name_desc'  => 'Name: Z to A',
+                ] as $value => $label): ?>
+                    <option value="<?= $value ?>" <?= $sort === $value ? 'selected' : '' ?>><?= $label ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+
+        <label>Status
+            <select name="status">
+                <option value="">All</option>
+                <option value="Shipped" <?= $status === 'Shipped' ? 'selected' : '' ?>>Shipped</option>
+                <option value="Processed" <?= $status === 'Processed' ? 'selected' : '' ?>>Processed</option>
+            </select>
+        </label>
+
+        <label>Min price
+            <input type="number" step="0.01" min="0" name="min_price" value="<?= htmlspecialchars($minPrice) ?>">
+        </label>
+
+        <label>Max price
+            <input type="number" step="0.01" min="0" name="max_price" value="<?= htmlspecialchars($maxPrice) ?>">
+        </label>
+
+        <input class="submit-btn" type="submit" value="Apply">
+        <a href="?">Reset</a>
+    </form>
         <table class="data-table">
+        <tr>
+            <th>TrackingID</th>
+            <th>Status</th>
+            <th>TotalPrice</th>
+            <th>TotalWeight</th>
+            <th>Name</th>
+        </tr>
+        <?php foreach ($answer2 as $row): ?>
             <tr>
-                <?php if (!empty($answer2)): ?>
-                    <?php foreach ($answer2[0] as $key => $value): ?>
-                        <th><?= htmlspecialchars($key) ?></th>
-                    <?php endforeach; ?>
-                <?php endif; ?>
+                <?php foreach ($row as $value): ?>
+                    <td><?= htmlspecialchars((string)$value) ?></td>
+                <?php endforeach; ?>
             </tr>
-            <?php foreach ($answer2 as $row): ?>
-                <tr>
-                    <?php foreach ($row as $value): ?>
-                        <td><?= htmlspecialchars($value) ?></td>
-                    <?php endforeach; ?>
-                </tr>
-            <?php endforeach; ?>
-        </table>
-        </div>
+        <?php endforeach; ?>
+        <?php if (empty($answer2)): ?>
+            <tr><td colspan="5">No orders found.</td></tr>
+        <?php endif; ?>
+    </table>
+</div>
 
         <?php if ($shippingMessage): ?>
             <div class="adm-card"><p style='color:<?= $shippingColor ?>'><?= htmlspecialchars($shippingMessage) ?></p></div>
