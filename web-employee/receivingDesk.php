@@ -33,7 +33,8 @@
                 $part = $_POST['part'] ?? null;
                 $requestErrors = add_inventory($pdo, $part, $_POST['qty'] ?? null);
                 if (!$requestErrors) {
-                    header('Location: receivingDesk.php?updated=1&part=' . urlencode((string)$part));
+                    header('Location: receivingDesk.php?updated=1&part=' . urlencode((string)$part)
+                        . '&sort=' . urlencode((string)(is_string($_GET['sort'] ?? null) ? $_GET['sort'] : '')));
                     exit();
                 }
             } catch (Throwable $e) {
@@ -43,6 +44,14 @@
         }
         $errors = $requestErrors;
     }
+# Sorting Tables
+    $sortLabels = [
+        ''          => 'Default',
+        'qty_asc'   => 'InvQty: Low to High',
+        'qty_desc'  => 'InvQty: High to Low',
+        'desc_asc'  => 'Description: A to Z',
+        'desc_desc' => 'Description: Z to A',
+    ];
 
     $part = $_GET['part'] ?? null;
     try {
@@ -52,6 +61,30 @@
         error_log($e->getMessage());
         http_response_code(503);
         exit('Unable to load inventory. Please try again.');
+    }
+
+    if ($sort !== '') {
+        usort($answer1, function ($a, $b) use ($sort) {
+            if ($sort === 'qty_asc' || $sort === 'qty_desc') {
+                // Parts with unavailable inventory always go last
+                if ($a['InvQty'] === null || $b['InvQty'] === null) {
+                    $result = ($a['InvQty'] === null) <=> ($b['InvQty'] === null);
+                } else {
+                    $result = (int)$a['InvQty'] <=> (int)$b['InvQty'];
+                    if ($sort === 'qty_desc') {
+                        $result = -$result;
+                    }
+                }
+            } else {
+                $result = strnatcasecmp((string)$a['description'], (string)$b['description']);
+                if ($sort === 'desc_desc') {
+                    $result = -$result;
+                }
+            }
+
+            // Break ties by part number
+            return $result ?: ($a['number'] <=> $b['number']);
+        });
     }
 ?>
 
@@ -92,6 +125,17 @@ Allow Employees to add InvQty to parts using the Part #'s
         <?php endif; ?>
 
         <div class="adm-card">
+  # Sorting Table Form
+            <form class="card-fields" method="GET" action="receivingDesk.php">
+            <label>Sort by:
+                <select class="input-field2" name="sort">
+                    <?php foreach ($sortLabels as $value => $label): ?>
+                        <option value="<?= h($value) ?>" <?= $sort === $value ? 'selected' : '' ?>><?= h($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <input class="submit-btn" type="submit" value="Sort">
+        </form>
         <table class="data-table">
             <tr>
                 <?php if (!empty($answer1)): ?>
