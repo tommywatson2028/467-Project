@@ -18,52 +18,52 @@
     $emailFailed = $_SESSION['order_confirmation_email_failed'] ?? false;
     unset($_SESSION['order_confirmation_email_failed']);
 
-$sort = $_GET['sort'] ?? $_POST['sort'] ?? '';
-if (!in_array($sort, ['', 'price_asc', 'price_desc'], true)) {
-    $sort = '';
-}
-
-$minPrice = trim((string)($_GET['min_price'] ?? $_POST['min_price'] ?? ''));
-$maxPrice = trim((string)($_GET['max_price'] ?? $_POST['max_price'] ?? ''));
-
-// Ignore invalid price values.
-if ($minPrice !== '' && !is_numeric($minPrice)) {
-    $minPrice = '';
-}
-if ($maxPrice !== '' && !is_numeric($maxPrice)) {
-    $maxPrice = '';
-}
-
-$hideOutOfStock =
-    ($_GET['hide_out_of_stock'] ?? $_POST['hide_out_of_stock'] ?? '') === '1';
-
-try {
-    $catalog = [];
-    foreach ((new LegacyApi())->getAllParts() as $part) {
-        $catalog[$part['number']] = $part;
+    $sort = $_GET['sort'] ?? $_POST['sort'] ?? '';
+    if (!in_array($sort, ['', 'price_asc', 'price_desc'], true)) {
+        $sort = '';
     }
-    $inventory = [];
-    foreach ($pdo->query('SELECT Num, InvQty FROM INVENTORY')->fetchAll(PDO::FETCH_ASSOC) as $row) {
-        $inventory[$row['Num']] = (int)$row['InvQty'];
-    }
-} catch (Throwable $e) {
-    error_log($e->getMessage());
-    http_response_code(503);
-    exit('Unable to load catalog. Please try again.');
-}
 
-$products = array_values(array_filter($catalog, function ($part) use ($minPrice, $maxPrice, $hideOutOfStock, $inventory) {
-    return ($minPrice === '' || (float)$part['price'] >= (float)$minPrice)
-        && ($maxPrice === '' || (float)$part['price'] <= (float)$maxPrice)
-        && (!$hideOutOfStock || ($inventory[$part['number']] ?? 0) > 0);
-}));
-usort($products, function ($left, $right) use ($sort) {
-    $priceOrder = (float)$left['price'] <=> (float)$right['price'];
-    if ($sort === 'price_desc') {
-        $priceOrder = -$priceOrder;
+    $minPrice = trim((string)($_GET['min_price'] ?? $_POST['min_price'] ?? ''));
+    $maxPrice = trim((string)($_GET['max_price'] ?? $_POST['max_price'] ?? ''));
+
+    // Ignore invalid price values.
+    if ($minPrice !== '' && !is_numeric($minPrice)) {
+        $minPrice = '';
     }
-    return ($sort !== '' ? $priceOrder : 0) ?: ((int)$left['number'] <=> (int)$right['number']);
-});
+    if ($maxPrice !== '' && !is_numeric($maxPrice)) {
+        $maxPrice = '';
+    }
+
+    $hideOutOfStock =
+        ($_GET['hide_out_of_stock'] ?? $_POST['hide_out_of_stock'] ?? '') === '1';
+
+    try {
+        $catalog = [];
+        foreach ((new LegacyApi())->getAllParts() as $part) {
+            $catalog[$part['number']] = $part;
+        }
+        $inventory = [];
+        foreach ($pdo->query('SELECT Num, InvQty FROM INVENTORY')->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $inventory[$row['Num']] = (int)$row['InvQty'];
+        }
+    } catch (Throwable $e) {
+        error_log($e->getMessage());
+        http_response_code(503);
+        exit('Unable to load catalog. Please try again.');
+    }
+
+    $products = array_values(array_filter($catalog, function ($part) use ($minPrice, $maxPrice, $hideOutOfStock, $inventory) {
+        return ($minPrice === '' || (float)$part['price'] >= (float)$minPrice)
+            && ($maxPrice === '' || (float)$part['price'] <= (float)$maxPrice)
+            && (!$hideOutOfStock || ($inventory[$part['number']] ?? 0) > 0);
+    }));
+    usort($products, function ($left, $right) use ($sort) {
+        $priceOrder = (float)$left['price'] <=> (float)$right['price'];
+        if ($sort === 'price_desc') {
+            $priceOrder = -$priceOrder;
+        }
+        return ($sort !== '' ? $priceOrder : 0) ?: ((int)$left['number'] <=> (int)$right['number']);
+    });
 
     if(isset($_POST['addtocart']))
     {
@@ -99,6 +99,12 @@ usort($products, function ($left, $right) use ($sort) {
             }
         }
     }
+
+    $stmt = $pdo->prepare(
+        'SELECT COALESCE(SUM(CartQty), 0) FROM CART WHERE TrackingID = ?'
+    );
+    $stmt->execute([$trackingID]);
+    $cartItemCount = (int)$stmt->fetchColumn();
 ?>
 
 <html>
@@ -122,8 +128,9 @@ usort($products, function ($left, $right) use ($sort) {
 
         <img src="../shared/images/NEMT_LOGO.png" class="top-left-btn">
 
+        
         <a href="nemtcart.php" class="top-right-btn2">
-            My Cart
+            My Cart ( <?= $cartItemCount ?> )
         </a>
 
         <form method="get">
