@@ -184,43 +184,45 @@ Then send the customer an email that the order has shipped
             <img class="logo" src='../shared/images/NEMT_LOGO.png' alt="NEMT Auto parts">
             <h1 class="title">Orders</h1>
         </div>
-# Form for Sorting tables
-        <form method="get">
-    <label>Sort by
-        <select name="sort">
-            <?php foreach ([
-                ''           => 'Tracking ID',
-                'price_asc'  => 'Price: Low to High',
-                'price_desc' => 'Price: High to Low',
-                'name_asc'   => 'Name: A to Z',
-                'name_desc'  => 'Name: Z to A',
-            ] as $value => $label): ?>
-                <option value="<?= $value ?>" <?= $sort === $value ? 'selected' : '' ?>><?= $label ?></option>
-            <?php endforeach; ?>
-        </select>
-    </label>
 
-    <label>Status
-        <select name="status">
-            <option value="">All</option>
-            <option value="Shipped" <?= $status === 'Shipped' ? 'selected' : '' ?>>Shipped</option>
-            <option value="Processed" <?= $status === 'Processed' ? 'selected' : '' ?>>Processed</option>
-        </select>
-    </label>
-
-    <label>Min price
-        <input type="number" step="0.01" min="0" name="min_price" value="<?= htmlspecialchars($minPrice) ?>">
-    </label>
-    <label>Max price
-        <input type="number" step="0.01" min="0" name="max_price" value="<?= htmlspecialchars($maxPrice) ?>">
-    </label>
-
-    <button type="submit">Apply</button>
-    <a href="?">Reset</a>
-</form>
 # Print sorted table        
         <div class="adm-card">
         <h2 class="table-title">Orders</h2>
+    # Sorted Tables Form
+    <form method="get">
+        <label>Sort by
+            <select name="sort">
+                <?php foreach ([
+                    ''           => 'Tracking ID',
+                    'price_asc'  => 'Price: Low to High',
+                    'price_desc' => 'Price: High to Low',
+                    'name_asc'   => 'Name: A to Z',
+                    'name_desc'  => 'Name: Z to A',
+                ] as $value => $label): ?>
+                    <option value="<?= $value ?>" <?= $sort === $value ? 'selected' : '' ?>><?= $label ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+
+        <label>Status
+            <select name="status">
+                <option value="">All</option>
+                <option value="Shipped" <?= $status === 'Shipped' ? 'selected' : '' ?>>Shipped</option>
+                <option value="Processed" <?= $status === 'Processed' ? 'selected' : '' ?>>Processed</option>
+            </select>
+        </label>
+
+        <label>Min price
+            <input type="number" step="0.01" min="0" name="min_price" value="<?= htmlspecialchars($minPrice) ?>">
+        </label>
+
+        <label>Max price
+            <input type="number" step="0.01" min="0" name="max_price" value="<?= htmlspecialchars($maxPrice) ?>">
+        </label>
+
+        <input class="submit-btn" type="submit" value="Apply">
+        <a href="?">Reset</a>
+    </form>
         <table class="data-table">
         <tr>
             <th>TrackingID</th>
