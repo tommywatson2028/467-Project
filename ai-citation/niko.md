@@ -30,6 +30,6 @@ Citation: AI-generated code used to implement sorting functions
 Tool/Source: Claude Sonnet 5
 Date: December 2026 
 Prompt: Why would my table not refresh or load in my workstation.php and recievingDesk.php file?
-Code/Resource Usage: I tried implementing megumi's sorting function but after my attempt failed I used AI to debug the problem and it was because the header was wrong and there was no designated reset button. So I used AI to fix it
+Code/Resource Usage: I tried implementing megumi's sorting function but after my attempt failed I used AI to debug the problem/fix it and it was because the header was wrong and there was no designated reset button. So I used AI to help
 URL: https://claude.ai
 
