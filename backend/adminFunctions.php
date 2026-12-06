@@ -1,7 +1,4 @@
 <?php
-
-require_once __DIR__ . '/partCatalog.php';
-
 function search_orders($filters, PDO $pdo): array {
     $sql = 'SELECT TrackingID AS id, OrderDate AS date, Name AS customer_name,
                    Status AS status, TotalPrice AS total FROM ORDERS';

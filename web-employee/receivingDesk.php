@@ -62,6 +62,7 @@ Allow Employees to add InvQty to parts using the Part #'s
 -->
 <html>
     <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Employee Page Recieving Desk</title>
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

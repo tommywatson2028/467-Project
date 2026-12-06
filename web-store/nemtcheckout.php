@@ -244,225 +244,11 @@
         <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,200..1000;1,200..1000&display=swap" rel="stylesheet">
 
         <meta charset="UTF-8">
-        <style>
-            h1 {text-align: center; font-family:'Nunito', sans-serif; color:#FFFFFF;}
-            .track-form {
-                width: 90%;
-                max-width: 400px;
-                margin: 0 auto;
-                text-align: center;
-            }
-
-            .track-form input {
-                width: 100%;
-                padding: 12px;
-                font-size: 1rem;
-                border: 2px solid black;
-                border-radius: 8px;
-                margin-bottom: 10px;
-                box-sizing: border-box;
-            }
-
-            .track-form button {
-                margin-top: 10px;
-                padding: 10px 16px;
-                background-color: black;
-                color: white;
-                border: none;
-                border-radius: 8px;
-                cursor: pointer;
-            }
-
-            .track-form button:hover {
-                background-color: black;
-            }
-
-                .top-right-btn {
-                position: fixed;
-                top: 15px;
-                right: 15px;
-
-                background-color: #94000c;
-                color: white;
-
-                padding: 10px 16px;
-                border-radius: 10px;
-
-                text-decoration: none;
-                font-weight: bold;
-
-                z-index: 999; /* stays above everything */
-                box-shadow: 0px 4px 10px rgba(0,0,0,0.2);
-                transition: 0.3s ease;
-
-            
-                width: 100px;
-                max-width: 200px;
-                text-align: center;
-            }
-
-            .top-right-btn:hover {
-                background-color: #94000c;
-                transform: scale(1.05);
-            }
-
-            /* ------------------------------
-            Top Button 2 
-            ------------------------------*/
-            .top-right-btn2 {
-                position: fixed;
-                top: 20px;
-                right: 15px;
-
-                background-color: #94000c;
-                color: white;
-
-                padding: 10px 16px;
-                border-radius: 10px;
-
-                text-decoration: none;
-                font-weight: bold;
-
-                z-index: 999; /* stays above everything */
-                box-shadow: 0px 4px 10px rgba(0,0,0,0.2);
-                transition: 0.3s ease;
-
-                width: 100px;
-                max-width: 200px;
-                text-align: center;
-            }
-
-            .top-right-btn2:hover {
-                background-color: #94000c;
-                transform: scale(1.05);
-            }
-
-            .page-wrapper {
-                width: 50%;
-                max-width: 1000px;
-                margin: 30px auto;
-                padding: 1%;
-                background: #94000c;
-                border-radius: 20px;
-                box-shadow: 0px 4px 15px rgba(0,0,0,0.1);
-                position: relative;
-                z-index: 2; /* keeps content above side images */
-            }
-
-            body {
-                background-color: black;
-                margin: 0;
-                font-family: 'Nunito', sans-serif;
-            }
-            .checkout-top {
-                background-color: black;
-                margin: 10px auto;
-                font-size: 60px;
-                font-weight: bold;
-                padding: 2%;
-                border-radius: 10px;
-            }    
-            .checkout {
-                margin: 5px auto;
-                padding: 1%;
-                border-radius: 10px;
-            }
-            .checkout-prices {
-                text-align: center;
-                font-size: 30px;
-                color: white;
-            }
-            .checkout-total {
-                text-align: center;
-                font-size: 30px;
-                font-weight: bold;
-                color: white;
-                background-color: #94000c;
-            }
-            .checkout-total h2 {
-                margin-top: 1%;
-                margin-bottom: 0;
-                padding-top: 0;
-            }
-
-            .top-left-btn
-            {
-                position: fixed;
-                top: 0px;
-                left: 8px;
-
-                border-radius: 10px;
-
-                text-decoration: none;
-                font-weight: bold;
-
-                z-index: 999; /* stays above everything */
-                box-shadow: 0px 4px 10px rgba(0,0,0,0.2);
-                transition: 0.3s ease;
-
-                width: 100px;
-                max-width: 200px;
-                text-align: center;
-                font-family:'Nunito', sans-serif; 
-            }
-
-            .top-left-btn:hover 
-            {
-                transform: scale(1.0);
-            }
-
-            .side-ad {
-                position: fixed;
-                top: 12%;              /* pushes them down a bit */
-                width: 24vh;           /* narrow like ads */
-                height: 75vh;          /* NOT full page height */
-                object-fit: cover;
-                z-index: 0;
-                opacity: 0.85;
-                border-radius: 10px;
-            }
-            .ad-left {
-                pointer-events: none;
-                left: 10px;   /* space from edge */
-            }
-
-            .ad-right {
-                pointer-events: none;
-                right: 10px;  /* space from edge */
-            }
-            .button 
-            {
-                border: none;
-                color: white;
-                padding: 16px 32px;
-                text-align: center;
-                text-decoration: none;
-                display: inline-block;
-                font-size: 16px;
-                margin: 4px 2px;
-                transition-duration: 0.3s;
-                cursor: pointer;
-            }
-
-            .button1 
-            {
-                background-color: white; 
-                color: black; 
-                border: 2px solid #94000c;
-                padding: 5px 10px;
-                border-radius: 10px;
-            }
-
-            .button1:hover 
-            {
-                background-color: #c90d00;
-                color: white;
-                border-radius: 10px;
-            }
-        </style>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="stylesheet" href="style.css">
     </head>
 
-    <body>
+    <body class="checkout-page">
         <h1>Checkout<hr></h1>
         <a href="nemtstore.php" class="top-right-btn2">
             Home
@@ -497,7 +283,7 @@
         </div>
 
         <?php if (!empty($errorMessage)): ?>
-        <p style="color:red; font-size:20px; text-align:center;">
+        <p class="checkout-error">
             <?= $errorMessage ?>
         </p>
         <?php endif; ?>
@@ -515,7 +301,7 @@
         <h3><br></h3>
 
         <?php elseif (!$unavailableItems): ?>
-        <p style="color:red; font-size:24px; text-align:center;">
+        <p class="checkout-empty">
             Your cart is empty — add items before checking out.
         </p>
 

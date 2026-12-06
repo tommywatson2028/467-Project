@@ -50,6 +50,7 @@
 
 <html>
     <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,200..1000;1,200..1000&display=swap" rel="stylesheet">
@@ -57,7 +58,7 @@
         <link rel="stylesheet" href="style.css">
     </head>
 
-    <body style="background-color:black">
+    <body class="product-page">
 
         <img class="side-ad ad-left" src="https://students.cs.niu.edu/~z1977897/tires.png">
         <img class="side-ad ad-right" src="https://students.cs.niu.edu/~z1977897/tires.png">
@@ -65,7 +66,7 @@
 
         <h1><?= htmlspecialchars($product['description']) ?><hr></h1>
 
-        <img src="<?= htmlspecialchars($product['pictureURL']) ?>" style="width: 40%;">
+        <img src="<?= htmlspecialchars($product['pictureURL']) ?>" class="product-image">
 
         <p>Price: $<?= $product['price'] ?></p>
         <p>Stock: <?= $product['InvQty'] ?></p>
