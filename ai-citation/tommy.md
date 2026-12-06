@@ -1,4 +1,4 @@
-Date note: Dates are estimated; most work was completed between October and December 2026.
+Date ndote: Dates are estimated; most work was completed between October and December 2026.
 
 Citation: Code/resource taken from the previous CSCI 466 group project: login page
 Tool/Source: Previous CSCI 466 group project
