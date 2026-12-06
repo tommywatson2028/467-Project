@@ -86,6 +86,7 @@
 
 <html>
     <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,200..1000;1,200..1000&display=swap" rel="stylesheet">
@@ -93,7 +94,7 @@
         <link rel="stylesheet" href="style.css">
     </head>
 
-    <body style="background-color:black">
+    <body class="cart-page">
         <img class="side-ad ad-left" src="https://students.cs.niu.edu/~z1977897/tires.png">
         <img class="side-ad ad-right" src="https://students.cs.niu.edu/~z1977897/tires.png">
 
@@ -107,7 +108,7 @@
         <?php
             if (isset($_SESSION['message']))
             {
-                echo "<p style='color:white; text-align:center;'>";
+                echo "<p class='cart-message'>";
                 echo $_SESSION['message'];
                 echo "</p>";
 
@@ -115,7 +116,8 @@
             }
         ?>
 
-        <table>    
+        <div class="cart-table-scroll">
+        <table class="cart-table">    
             <tr>
             <th>Part</th>
             <th>Price</th>
@@ -139,13 +141,13 @@
                     <td>{$description}</td>
                     <td>{$price}</td>
 
-                    <td> <form method='POST' style='margin:0; display:flex; justify-content:center; gap:5px;'>
+                    <td> <form method='POST' class='cart-quantity-form'>
                     <input type='hidden' name='update_id' value='{$number}'>
-                    <input type='number' name='new_qty' value='{$quantity}' min='0' style='width:60px; text-align:center;'>
+                    <input type='number' name='new_qty' value='{$quantity}' min='0' class='cart-quantity-input'>
                     <button type='submit' class='button2'>Update</button>
                     </form> </td>
 
-                    <td> <form method='POST' style='margin:0;'>
+                    <td> <form method='POST' class='cart-remove-form'>
                     <input type='hidden' name='remove_id' value='{$number}'>
                     <button type='submit' class='button1'>X</button>
                     </form> </td>
@@ -153,8 +155,9 @@
                 }
             ?>
         </table>
+        </div>
 
-        <div style="text-align: center; margin-top: 30px;">
+        <div class="cart-checkout">
             <a href="nemtcheckout.php" class="button2">
             Continue to checkout
             </a>

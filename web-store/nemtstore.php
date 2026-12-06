@@ -109,6 +109,7 @@
 
 <html>
     <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,200..1000;1,200..1000&display=swap" rel="stylesheet">
@@ -116,7 +117,7 @@
         <link rel="stylesheet" href="style.css">
     </head>
 
-    <body style="background-color:#000000">
+    <body class="catalog-page">
         <img class="side-ad ad-left" src="https://students.cs.niu.edu/~z1977897/tires.png">
         <img class="side-ad ad-right" src="https://students.cs.niu.edu/~z1977897/tires.png">
     
@@ -133,7 +134,7 @@
             My Cart ( <?= $cartItemCount ?> )
         </a>
 
-        <form method="get">
+        <form method="get" class="catalog-filters">
             <label for="sort">Sort by price:</label>
             <select name="sort" id="sort">
                 <option value="" <?= $sort === '' ? 'selected' : '' ?>>Default</option>
@@ -148,18 +149,17 @@
             <label for="max_price">Maximum price:</label>
             <input type="number" name="max_price" id="max_price" min="0" step="0.01"
                 value="<?= htmlspecialchars($maxPrice, ENT_QUOTES, 'UTF-8') ?>">
-
-            <label>
+            
+            <label>Hide out-of-stock items</label>
                 <input type="checkbox" name="hide_out_of_stock" value="1"
                     <?= $hideOutOfStock ? 'checked' : '' ?>>
-                Hide out-of-stock items
-            </label>
+                
 
             <button class="button1" type="submit">Apply filters</button>
             <a href="nemtstore.php" class="button1">Clear filters</a>
         </form>
 
-        <table>
+        <table class="catalog-table">
             <tr>
                 <?php
                     $count = 0;
