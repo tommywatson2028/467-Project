@@ -18,3 +18,14 @@ Niko: Back end
 Ewan: Back end
   
 Tommy: Front end
+
+## Testing
+
+Storefront: [link](https://students.cs.niu.edu/~z2022615/NEMT-AUTO/web-store/nemtstore.php)
+
+Employee System Login: [link](https://students.cs.niu.edu/~z2022615/NEMT-AUTO/web-login/loginPage.php)
+
+### Test Users ..
+Admin (All system perms) - Username: Admin . Password: 12345678
+
+Employee (No admin system) - Username: Prospill - Password: 88888888
